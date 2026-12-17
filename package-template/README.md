@@ -84,7 +84,7 @@ If you have a sensible, minimal, well-commented baseline configuration that give
    zip -r my-package.zip my-package/
    ```
 2. Submit your contribution:
-   - **Option A (GitHub Issue):** Open a new issue titled `[Package Submission] Package Name` on `https://github.com/simplearch/simplearch`, attach `my-package.zip`, and briefly describe your submission.
+   - **Option A (GitHub Issue):** Open a new issue titled `[Package Submission] Package Name` on `https://github.com/snowfox-rubait/simplearch`, attach `my-package.zip`, and briefly describe your submission.
    - **Option B (Pull Request):** Place your folder into `packages/` in the SimpleArch repository and submit a PR.
 
 The maintainers will review the metadata, test the install script integration, and merge it into the live catalog!

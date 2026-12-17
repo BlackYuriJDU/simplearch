@@ -1,5 +1,5 @@
-import catalogDataRaw from "@/data/catalog.json";
-import { CatalogData, Category, PackageItem, Phase } from "@/types/catalog";
+import catalogDataRaw from "../data/catalog.json";
+import { CatalogData, Category, PackageItem, Phase } from "../types/catalog";
 
 const catalogData = catalogDataRaw as CatalogData;
 

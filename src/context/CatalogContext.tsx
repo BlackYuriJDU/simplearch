@@ -220,7 +220,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/script", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ script: rawScript, manifest })
+        body: JSON.stringify({ manifest })
       });
 
       if (!res.ok) {
