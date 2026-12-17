@@ -14,7 +14,7 @@ function notFoundResponse(): Response {
   const errorBash = `#!/usr/bin/env bash
 echo -e "\\033[0;31m[SimpleArch] Error: Installation script not found or has expired.\\033[0m"
 echo "Quick installation links expire after 24 hours."
-echo "Please re-generate your custom setup script at: https://simplearch.snowfox.live"
+echo "Please re-generate your custom setup script at: https://simplearch.live"
 exit 1
 `;
   return new Response(errorBash, {

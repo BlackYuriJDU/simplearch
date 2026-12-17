@@ -15,7 +15,10 @@ const memoryCache = new Map<string, { script: string; expiresAt: number }>();
 const MAX_BODY_BYTES = 64 * 1024;
 const SLUG_LENGTH = 12;
 const SLUG_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"; // no ambiguous l, 1, 0, o
-const ALLOWED_ORIGINS = new Set(["https://simplearch.snowfox.live"]);
+const ALLOWED_ORIGINS = new Set([
+  "https://simplearch.live",
+  "https://simplearch.snowfox.live", // legacy, redirects to canonical
+]);
 
 function corsHeaders(request: Request): Record<string, string> | null {
   const origin = request.headers.get("origin");
@@ -88,7 +91,7 @@ function parseManifest(input: unknown): SelectionManifest | null {
 // NOTE on abuse controls: this endpoint no longer accepts a client-supplied
 // script at all. It accepts a selection manifest and generates the script
 // server-side from the committed catalog, so it cannot be used to host
-// arbitrary text under simplearch.snowfox.live. Rate limiting still belongs
+// arbitrary text under simplearch.live. Rate limiting still belongs
 // in a Cloudflare rate-limiting rule for POST /api/script: KV has no atomic
 // create-if-absent, so in-function counters would be racy (TOCTOU) and would
 // burn KV writes on every request.
