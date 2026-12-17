@@ -2,7 +2,7 @@
 
 > **Sources:**
 > - Conversations: `Simplearch project` (`48072155-...`) and `Simplearch: pre-configured Arch for new users` (`ed61ccb8-...`)
-> - Project Docs: [simplearch_v6.md](file:///home/test/Projects/simplearch/docs/simplearch_v6.md), [simplearch_package_research.md](file:///home/test/Projects/simplearch/docs/simplearch_package_research.md), [catalog.ts](file:///home/test/Projects/simplearch/src/data/catalog.ts), [review.md](file:///home/test/Projects/simplearch/review.md)
+> - Project Docs: [simplearch_v6.md](file:///home/test/Projects/simplearch/docs/simplearch_v6.md), [simplearch_package_research.md](file:///home/test/Projects/simplearch/docs/simplearch_package_research.md), [catalog.ts](file:///home/test/Projects/simplearch/src/data/catalog.ts)
 > - Obsidian Vault: [archinstall_guide_for_simplearch_website.md](file:///home/test/Documents/Obsidian%20Vault/archinstall_guide_for_simplearch_website.md), [archinstall-selections.md](file:///home/test/Documents/Obsidian%20Vault/archinstall-selections.md), [simple arch.md](file:///home/test/Documents/Obsidian%20Vault/simple%20arch.md)
 > - Visual Reference: [wireframe.png](file:///home/test/wireframe.png)
 > **Last Updated:** September 2026
@@ -32,7 +32,7 @@ Reviewing the historical files alongside the latest design in `wireframe.png` re
 | **Unified Kernel Images (UKI)** | `archinstall-selections.md` marked UKI as **Enabled**. | `wireframe.png` callout explicitly states: *"Keep Unified Kernel Image disabled for now."* | **Resolved:** UKIs bundle kernel + cmdline + initramfs into a single signed EFI executable. This breaks `limine-snapper-sync` dynamic boot entries (which inject `rootflags=subvol=<snapshot>` into the kernel cmdline). UKI must stay **disabled** when using snapshot rollbacks. |
 | **Archinstall Profile** | `archinstall-selections.md` tested `Desktop -> Hyprland`. | `simplearch_v6.md`, Obsidian guide, and latest chat strictly prescribe **`Minimal`**. | **Resolved:** Selecting `Desktop` pre-installs conflicting bundles and skips custom driver setup. `Minimal` provides a pure, clean canvas for SimpleArch's script. |
 | **Config Repository Sourcing** | `simplearch_v6.md` and `catalog.ts` used individual `default_config_repo` URLs per package. | Chat decision: Single centralized GitHub dotfiles repo maintained by Haw. | **Resolved:** Managing dozens of third-party git repos causes drift and broken configs. Haw maintains a single repo of modular baseline configs (one folder per component) with a single root `README.md`. |
-| **XWayland Positioning** | `package_research.md` listed XWayland as an independent top-level protocol choice. | `review.md` note: *"Xwayland should be under wayland and they will be bundled as one."* | **Resolved:** Users picking Wayland automatically receive XWayland compatibility without an extra gating question. |
+| **XWayland Positioning** | `package_research.md` listed XWayland as an independent top-level protocol choice. | Review note (folded into AGENTS.md §5.3; original note deleted 2026-12-17, git history retains it): *"Xwayland should be under wayland and they will be bundled as one."* | **Resolved:** Users picking Wayland automatically receive XWayland compatibility without an extra gating question. |
 | **Live Scanning vs. Self-Report** | v5 spec used Rust/ratatui with live machine inspection. | v6 uses a two-visit stateless website + post-install script. | **Resolved:** Browser cannot scan local hardware; script handles local safety nets (`.bak1`, `.bak2` backups) and pacman collision detection. |
 
 ---
