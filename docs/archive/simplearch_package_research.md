@@ -1,3 +1,5 @@
+> **Archived 2026-12-17:** raw package candidate research, superseded by the live catalog in `data/categories/`. Kept for history.
+
 # SimpleArch Package Universe — Research Reference
 
 **Purpose:** raw candidate list for every category SimpleArch's wizard should cover, after a bare

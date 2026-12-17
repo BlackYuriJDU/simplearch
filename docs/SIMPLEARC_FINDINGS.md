@@ -2,9 +2,9 @@
 
 > **Sources:**
 > - Conversations: `Simplearch project` (`48072155-...`) and `Simplearch: pre-configured Arch for new users` (`ed61ccb8-...`)
-> - Project Docs: [simplearch_v6.md](file:///home/test/Projects/simplearch/docs/simplearch_v6.md), [simplearch_package_research.md](file:///home/test/Projects/simplearch/docs/simplearch_package_research.md), [catalog.ts](file:///home/test/Projects/simplearch/src/data/catalog.ts)
+> - Project Docs: [simplearch_v6.md](archive/simplearch_v6.md), [simplearch_package_research.md](archive/simplearch_package_research.md), [catalog.json](../src/data/catalog.json)
 > - Obsidian Vault: [archinstall_guide_for_simplearch_website.md](file:///home/test/Documents/Obsidian%20Vault/archinstall_guide_for_simplearch_website.md), [archinstall-selections.md](file:///home/test/Documents/Obsidian%20Vault/archinstall-selections.md), [simple arch.md](file:///home/test/Documents/Obsidian%20Vault/simple%20arch.md)
-> - Visual Reference: [wireframe.png](file:///home/test/wireframe.png)
+> - Visual Reference: [wireframe.png](archive/wireframe.png)
 > **Last Updated:** September 2026
 
 ---
@@ -187,11 +187,11 @@ sequenceDiagram
     participant WebCatalog as SimpleArch Web Selector
 
     Contributor->>WebCatalog: Clicks "Contribute / Missing a Package?"
-    WebCatalog-->>Contributor: Downloads `package-template.zip`
-    Note over Contributor: 1. Unzips package-template<br/>2. Fills `metadata.json`<br/>3. Adds vanilla & riced screenshots to `media/`<br/>4. Adds optional minimal config to `config/`<br/>5. Zips folder: `foot-terminal.zip`
+    WebCatalog-->>Contributor: Copies `package-template/` folder
+    Note over Contributor: 1. Copies package-template folder<br/>2. Fills `metadata.json`<br/>3. Adds vanilla & riced screenshots to `media/`<br/>4. Adds optional minimal config to `config/`<br/>5. Zips folder: `foot-terminal.zip`
     Contributor->>GitHub: Submits PR or GitHub Issue with `foot-terminal.zip`
     Maintainer->>GitHub: Reviews metadata, runs JSON validation & smoke test
-    Maintainer->>WebCatalog: Merges into `src/data/catalog.ts` & static assets
+    Maintainer->>WebCatalog: Merges into `data/categories/` & static assets
     WebCatalog-->>Contributor: Package is live in catalog with ricing showcase!
 ```
 

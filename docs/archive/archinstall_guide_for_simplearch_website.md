@@ -1,3 +1,5 @@
+> **Archived 2026-12-17:** source text for the pre-install guide, superseded by `guides/simplearch-guide/`. Kept for history.
+
 You can navigate around this TUI with the arrow keys, or with `j`/`k` like vim. `/` opens a fuzzy finder (only in sub-menus where fuzzy finding is available/enabled). `Esc` cancels, and also takes you back from a sub-menu. `Enter` selects. Use `Space` if you're in a multi-select menu instead of a single-select one — `Tab` doesn't work for this.
 
 **Archinstall language**: default

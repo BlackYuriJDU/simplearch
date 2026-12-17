@@ -17,7 +17,7 @@ Unlike monolithic, opinionated distros (e.g. Omarchy) that lock users into a sin
    - A standalone, pure dark-mode HTML/CSS/JS visual walkthrough guiding users through official `archinstall` (10 sequential steps with 78 categorized terminal screenshots).
    - Prescribes the **`Minimal`** archinstall profile (or legacy hardware options) so the user boots into a pristine, unbloated Arch baseline.
 2. **Layer 2: Post-Install Web Selector & Script Generator (`src/` Next.js App)**
-   - An interactive web catalog spanning 35+ categories (compositors, bars, launchers, terminals, audio, etc.).
+   - An interactive web catalog spanning 42 categories (compositors, bars, launchers, terminals, audio, etc.).
    - Generates a standalone, safe POSIX bash script (`simplearch-install.sh`) executed on the freshly installed Arch machine to deploy GPU drivers, bootstrap AUR helpers, install packages, and pull baseline dotfiles.
 
 ---
@@ -32,9 +32,10 @@ Any agent modifying the UI or user-facing copy MUST strictly adhere to these rul
 2. **Zero "AI Slop":**
    - No flashy neon gradients, marketing buzzwords, generic hero copy, or bubbly corporate illustrations.
    - Keep interface elements crisp, keyboard-accessible, and informative.
-3. **Static GitHub Hosting (Zero Backend):**
-   - The entire website must run client-side on GitHub Pages.
-   - Shell script generation happens 100% in the user's browser. No proprietary backend servers, serverless functions, or databases.
+3. **Static Site + Edge Function Hybrid (Cloudflare Pages):**
+   - The website is a static export (`output: "export"` in `next.config.ts`) hosted on Cloudflare Pages.
+   - The only backend is the Pages Functions in `functions/`: `POST /api/script` accepts a selection manifest, regenerates the install script server-side from the committed catalog, and stores it in KV for 24 hours; `GET /s/:id/install.sh` serves it. The endpoint must never accept a client-supplied script — that would be anonymous arbitrary-script hosting under the project's domain.
+   - Script preview generation in the browser is for display only; the delivered script is the server-generated one. Rate limiting for `POST /api/script` belongs in a Cloudflare rate-limiting rule, not in-function KV counters.
 
 ---
 
@@ -76,7 +77,7 @@ When making changes to scripts, guides, or data schemas, keep these resolved dec
 3. **XWayland is Bundled Under Wayland:**
    - XWayland is not treated as a separate top-level display protocol. Users selecting Wayland automatically receive XWayland compatibility bridges.
 4. **AUR Helper Bootstrapping Timing:**
-   - In [`src/lib/scriptGenerator.ts`](src/lib/scriptGenerator.ts), the script must bootstrap `paru-bin` or `yay-bin` via `makepkg -si` in `/tmp` *before* attempting to install any downstream AUR packages.
+   - In [`src/lib/scriptEngine.ts`](src/lib/scriptEngine.ts), the script must bootstrap `paru-bin` or `yay-bin` via `makepkg -si` in `/tmp` *before* attempting to install any downstream AUR packages.
 5. **Centralized Dotfiles & Non-Destructive Backup (`.bak1`, `.bak2`):**
    - Modular baseline configs are fetched from Haw's central GitHub dotfiles repository.
    - Any overwritten config in `~/.config/` is moved to a timestamped backup directory (`~/.config/simplearch_backups/run_<timestamp>`), never destroyed.
@@ -91,14 +92,14 @@ When making changes to scripts, guides, or data schemas, keep these resolved dec
 
 ## 6. Contributor Package Submission System
 
-To prevent maintainer bottleneck, SimpleArch features a decentralized ZIP contribution workflow:
-- **Template Location:** [`package-template/`](package-template/) and downloadable [`package-template.zip`](package-template.zip).
+To prevent maintainer bottleneck, SimpleArch features a decentralized contribution workflow:
+- **Template Location:** [`package-template/`](package-template/) folder in this repo (there is no downloadable zip; `*.zip` is gitignored). Contributors copy the folder, fill it in, and zip their own submission.
 - **Schema:** Standardized [`metadata.json`](package-template/metadata.json) defining tags, stability score, hardware requirements, `pros`, `cons`, and media showcase.
 - **Visual Ricing Showcase:** Every package supports:
   - `media/vanilla.png`: Default out-of-the-box appearance.
   - `media/riced-1.png`: Customized ricing screenshot.
   - `media/demo.gif`: Workflow / animation demo clip.
-- **Workflow:** Contributor unzips template, fills `metadata.json`, drops screenshots into `media/`, adds optional config in `config/`, zips the folder, and submits a PR or GitHub Issue.
+- **Workflow:** Contributor copies the template folder, fills `metadata.json`, drops screenshots into `media/`, adds optional config in `config/`, zips the folder, and submits a PR or GitHub Issue.
 
 ---
 
@@ -109,37 +110,35 @@ simplearch/
 ├── AGENTS.md                          # This briefing document (keep updated!)
 ├── CLAUDE.md                          # Quick pointer to AGENTS.md & docs
 ├── README.md                          # Public repository overview
-├── package-template/                  # Contributor package blueprint
+├── package-template/                  # Contributor package blueprint (copy this folder)
 │   ├── metadata.json                  # Schema & sample values
 │   ├── README.md                      # Contributor guide
 │   ├── media/                         # Before/after screenshots
 │   └── config/                        # Optional baseline config
-├── package-template.zip               # Bundled contributor template
-├── simplearch_guide_media.zip         # 78 categorized screenshots for guide
-├── docs/
+├── data/categories/                   # Catalog source of truth (42 JSON definitions)
+├── docs/                              # See docs/README.md (live / reference / archive)
 │   ├── SIMPLEARC_FINDINGS.md          # Master context, history, & technical findings
-│   ├── archinstall_guide_for_simplearch_website.md # 10-step pre-install text
-│   ├── Arch_Linux_Post_Install_Master_Handbook.md  # Deep technical post-install guide
-│   ├── simplearch_v6.md               # Original v6 architecture spec
-│   └── simplearch_package_research.md # Comprehensive package research
+│   ├── simplearch-part2-idea.md       # Deferred Part 2 idea (gated)
+│   ├── reference/                     # Post-install handbook & desktop architecture guide
+│   └── archive/                       # Superseded v6 spec, package research, guide source text
+├── functions/                         # Cloudflare Pages Functions (KV script delivery)
+│   ├── api/script.ts                  # POST /api/script (manifest in, server-generated script to KV)
+│   └── s/[id]/install.sh.ts           # GET /s/:id/install.sh (streams script, no-store)
 ├── guides/
 │   └── simplearch-guide/              # Layer 1: Standalone HTML/CSS/JS Pre-Install Guide
 │       ├── index.html                 # 10 steps, image lightbox, contribute banner
 │       ├── styles.css                 # Pure dark mode styling
 │       ├── app.js                     # Step navigation & keyboard shortcuts (j/k)
 │       └── media/                     # Categorized screenshots (folders 01 to 10)
+├── scripts/compile-catalog.mjs        # data/categories/*.json -> src/data/catalog.json
+├── tests/logic.test.ts                # Unit tests (catalog compile, pruning, script engine)
 └── src/                               # Layer 2: Next.js Interactive Selector
     ├── types/catalog.ts               # TypeScript schemas (Manifest, PackageItem, Media)
-    ├── data/catalog.ts                # 35+ category database (Modes, GPU drivers, WMs, bars)
-    ├── context/WizardContext.tsx      # State management, presets, and manifest generation
-    ├── lib/scriptGenerator.ts         # POSIX shell script generation engine
-    └── components/wizard/
-        ├── PackageCard.tsx            # Card with tags, pros/cons, & before/after showcase
-        ├── WizardHeader.tsx           # Navigation, presets, and Contribute ZIP button
-        ├── WizardSidebar.tsx          # Phase and category navigator
-        ├── CategoryView.tsx           # Category header and package grid
-        ├── WizardFooter.tsx           # Back/Next navigation & selection counter
-        └── SelectionReviewModal.tsx   # Blueprint review + Full Script Generator Modal
+    ├── data/catalog.json              # Compiled catalog (committed deliberately; CI checks drift)
+    ├── context/CatalogContext.tsx     # State management, presets, manifest, edge upload
+    ├── lib/catalogLoader.ts           # Catalog access, dependency gating, selection pruning
+    ├── lib/scriptEngine.ts            # POSIX shell script generation engine
+    └── components/wiki/               # ArchWiki-style two-column layout
 ```
 
 ---
@@ -193,8 +192,8 @@ simplearch --logs   # Tails .site.log in real-time
 ## 11. External Obsidian Vault Documentation
 
 Additional raw research notes and guides exist in the user's local Obsidian Vault at `~/Documents/Obsidian Vault/`:
-* `The Complete Linux Desktop Architecture & Ricing Master Guide.md` (copied in `docs/`)
-* `archinstall_guide_for_simplearch_website.md`
+* `The Complete Linux Desktop Architecture & Ricing Master Guide.md` (copied in `docs/reference/`)
+* `archinstall_guide_for_simplearch_website.md` (archived copy in `docs/archive/`)
 * `archinstall-selections.md`
 * `simple arch.md`
 

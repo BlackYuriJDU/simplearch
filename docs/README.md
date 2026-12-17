@@ -1,0 +1,24 @@
+# SimpleArch documentation
+
+## Live
+
+- [SIMPLEARC_FINDINGS.md](SIMPLEARC_FINDINGS.md) — master context, technical findings, resolved conflicts.
+- [simplearch-part2-idea.md](simplearch-part2-idea.md) — deferred Part 2 idea. Gated: start only after Part 1 ships.
+- [../AGENTS.md](../AGENTS.md) — master agent briefing and architectural rules.
+- [../README.md](../README.md) — public repository overview.
+
+## Reference
+
+Background reading, not product specification:
+
+- [reference/Arch_Linux_Post_Install_Master_Handbook.md](reference/Arch_Linux_Post_Install_Master_Handbook.md)
+- [reference/The Complete Linux Desktop Architecture & Ricing Master Guide.md](reference/The%20Complete%20Linux%20Desktop%20Architecture%20&%20Ricing%20Master%20Guide.md)
+
+## Archive
+
+Superseded material kept for history. Do not build from these; each file carries an archived header naming what replaced it.
+
+- [archive/simplearch_v6.md](archive/simplearch_v6.md) — original v6 specification.
+- [archive/simplearch_package_research.md](archive/simplearch_package_research.md) — raw package candidate research, superseded by `data/categories/`.
+- [archive/archinstall_guide_for_simplearch_website.md](archive/archinstall_guide_for_simplearch_website.md) — guide source text, superseded by `guides/simplearch-guide/`.
+- [archive/wireframe.png](archive/wireframe.png) — original guide wireframe, cited by SIMPLEARC_FINDINGS.md.

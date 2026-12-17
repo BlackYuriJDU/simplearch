@@ -1,7 +1,7 @@
 # SimpleArch Part 2 (idea only — not designed) — Interactive Desktop Simulator / Config Generator
 
 Status: **deferred**. Start only after Part 1 (the selector website + generated install script,
-see `simplearch_v6.md`) is finished and shipped.
+see `archive/simplearch_v6.md`) is finished and shipped.
 
 ## The idea
 
