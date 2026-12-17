@@ -161,7 +161,7 @@ sudo systemctl restart systemd-zram-setup@zram0.service || true
 # AUR Helper:       ${helperPackage}
 # Generated:        ${timestamp}
 #
-# Generated dynamically by SimpleArch (https://simplearch.snowfox.live)
+# Generated dynamically by SimpleArch (https://simplearch.live)
 # ==============================================================================
 
 set -euo pipefail
