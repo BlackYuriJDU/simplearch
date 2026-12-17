@@ -62,9 +62,9 @@ export const WikiCategoryView: React.FC = () => {
         </div>
 
         <div className="flex items-baseline justify-between gap-4 flex-wrap">
-          <h1 className="text-xl md:text-2xl font-bold text-neutral-100 font-mono tracking-tight">
+          <h2 className="text-xl md:text-2xl font-bold text-neutral-100 font-mono tracking-tight">
             {selectedCategory.name}
-          </h1>
+          </h2>
 
           {/* Quick Actions */}
           <div className="flex items-center gap-2 text-xs font-mono">

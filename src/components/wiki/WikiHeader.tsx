@@ -21,7 +21,7 @@ export const WikiHeader: React.FC = () => {
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 font-mono text-sm tracking-wider font-semibold">
             <span className="w-2.5 h-2.5 rounded-sm bg-[#1793d1]" />
-            <span className="text-neutral-100">SimpleArch</span>
+            <h1 className="text-neutral-100">SimpleArch</h1>
             <span className="text-neutral-500 font-normal hidden sm:inline">/</span>
             <span className="text-neutral-400 text-xs font-normal hidden sm:inline">wiki-catalog</span>
           </div>
@@ -83,6 +83,14 @@ export const WikiHeader: React.FC = () => {
           >
             <BookOpen className="w-3.5 h-3.5 text-[#1793d1]" />
             <span>Guide</span>
+          </a>
+
+          {/* About section below the selector */}
+          <a
+            href="#about"
+            className="hidden lg:flex items-center px-2.5 py-1 text-xs font-mono text-neutral-400 hover:text-neutral-200 border border-neutral-800 rounded hover:border-neutral-700 transition-colors"
+          >
+            About
           </a>
 
           {/* Primary Generate Button */}

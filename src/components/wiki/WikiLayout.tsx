@@ -10,7 +10,7 @@ import { ScriptTerminalModal } from "@/components/wiki/ScriptTerminalModal";
 export const WikiLayout: React.FC = () => {
   return (
     <CatalogProvider>
-      <div className="flex flex-col h-screen w-screen overflow-hidden bg-neutral-950 text-neutral-100 font-sans selection:bg-[#1793d1] selection:text-black">
+      <div className="flex flex-col h-screen w-full overflow-hidden bg-neutral-950 text-neutral-100 font-sans selection:bg-[#1793d1] selection:text-black">
         <WikiHeader />
 
         <div className="flex flex-1 overflow-hidden relative">
