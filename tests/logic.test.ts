@@ -290,7 +290,7 @@ describe("SimpleArch File-Driven Logic Test Suite", () => {
     }
   });
 
-  it("should test Cloudflare Pages Function edge upload and retrieval", async () => {
+  it("should test Cloudflare Pages Function manifest upload and retrieval", async () => {
     // Mock KV store
     const kvStore = new Map<string, string>();
     const mockEnv = {
@@ -304,37 +304,62 @@ describe("SimpleArch File-Driven Logic Test Suite", () => {
       }
     };
 
-    const testBash = "#!/bin/bash\necho 'hello from test'";
+    const manifest = {
+      selections: {
+        "installation-mode": ["mode-2-minimal-recommended"],
+        "gpu-driver": ["gpu-intel"],
+        "aur-helper": ["paru"]
+      }
+    };
 
-    // 1. Test POST /api/script
+    // 1. POST /api/script with a manifest: script is generated server-side.
+    // A client-supplied script field must be ignored, never stored.
     const postReq = new Request("https://simplearch.snowfox.live/api/script", {
       method: "POST",
       headers: { "Content-Type": "application/json", host: "simplearch.snowfox.live" },
-      body: JSON.stringify({ script: testBash })
+      body: JSON.stringify({ manifest, script: "#!/bin/bash\necho pwned" })
     });
 
     const postRes = await onRequestPost({ request: postReq, env: mockEnv });
     assert.equal(postRes.status, 200);
+    assert.equal(postRes.headers.get("Cache-Control"), "no-store");
 
     const postData = await postRes.json() as { id: string; url: string; command: string; ttlHours: number };
-    assert.ok(postData.id && postData.id.length === 5, "Generated slug must be 5 characters");
+    assert.ok(/^[a-hj-km-np-z2-9]{12}$/.test(postData.id), "Generated slug must be 12 chars from the slug alphabet");
     assert.equal(postData.command, `curl -fsSL ${postData.url} | bash`);
     assert.equal(postData.ttlHours, 24);
 
-    // Verify written to KV
-    assert.equal(kvStore.get(postData.id), testBash);
+    const stored = kvStore.get(postData.id) || "";
+    assert.ok(stored.startsWith("#!/usr/bin/env bash"), "Stored script must be the server-generated install script");
+    assert.ok(!stored.includes("pwned"), "Client-supplied script must never be stored");
 
-    // 2. Test GET /s/:id/install.sh (Success)
+    // 2. Script-only upload (old contract) is rejected.
+    const scriptOnlyRes = await onRequestPost({
+      request: new Request("https://simplearch.snowfox.live/api/script", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ script: "#!/bin/bash\necho pwned" })
+      }),
+      env: mockEnv
+    });
+    assert.equal(scriptOnlyRes.status, 400);
+
+    // 3. GET /s/:id/install.sh (Success)
     const getRes = await onRequestGet({ params: { id: postData.id }, env: mockEnv });
     assert.equal(getRes.status, 200);
     assert.equal(getRes.headers.get("Content-Type"), "text/plain; charset=utf-8");
-    const retrievedText = await getRes.text();
-    assert.equal(retrievedText, testBash);
+    assert.equal(getRes.headers.get("Cache-Control"), "no-store");
+    assert.equal(await getRes.text(), stored);
 
-    // 3. Test GET /s/:id/install.sh (Missing / Expired)
-    const missingRes = await onRequestGet({ params: { id: "non-existent" }, env: mockEnv });
+    // 4. GET /s/:id/install.sh (Missing / Expired)
+    const missingRes = await onRequestGet({ params: { id: "zzzzzzzzzzzz" }, env: mockEnv });
     assert.equal(missingRes.status, 404);
-    const missingText = await missingRes.text();
-    assert.ok(missingText.includes("expired"), "Must return user-friendly expired notice in bash");
+    assert.ok((await missingRes.text()).includes("expired"), "Must return user-friendly expired notice in bash");
+
+    // 5. Crafted id must not be interpolated into the error script.
+    const evilId = "$(touch /tmp/pwned)";
+    const evilRes = await onRequestGet({ params: { id: evilId }, env: mockEnv });
+    assert.equal(evilRes.status, 404);
+    assert.ok(!(await evilRes.text()).includes(evilId), "Id must never be interpolated into bash output");
   });
 });
