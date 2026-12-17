@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in the selector, guide, generated script, or script delivery is broken
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. For generated-script bugs, the selected categories/packages plus the generated script (or the failing excerpt) are usually enough to reproduce. Never paste secrets or private keys.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Post-install selector (simplearch.live)
+        - Pre-install guide
+        - Generated install script
+        - Script delivery (curl one-liner / download)
+        - Catalog data (wrong package, description, dependency)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce / selections made
+      description: For selector or script bugs, list the categories/packages you selected (or attach the generated simplearch-install.sh).
+      placeholder: "1. Open simplearch.live\n2. Select ...\n3. Generate script\n4. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output / logs
+      description: Terminal output, browser console errors, or the failing part of the generated script. Redact anything private.
+      render: shell
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser + OS for site bugs; Arch install context (fresh archinstall Minimal, existing desktop, VM, hardware) for script bugs.
+      placeholder: "Firefox on Arch / fresh archinstall Minimal on bare metal, Intel iGPU"
+    validations:
+      required: true
