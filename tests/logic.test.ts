@@ -3,15 +3,12 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { execSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 
 import {
   getAllCategories,
-  getAllPhases,
   getCategoryById,
   getActiveCategories,
-  pruneInvalidSelections,
-  getRecommendedSelections
+  pruneInvalidSelections
 } from "../src/lib/catalogLoader";
 import { generateInstallScript } from "../src/lib/scriptEngine";
 import { compileCatalog } from "../scripts/compile-catalog.mjs";

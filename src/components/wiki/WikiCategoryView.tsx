@@ -117,7 +117,6 @@ export const WikiCategoryView: React.FC = () => {
           <WikiPackageCard
             key={pkg.id}
             packageItem={pkg}
-            categoryId={selectedCategory.id}
             selectionType={selectedCategory.selectionType}
             isSelected={isPackageSelected(selectedCategory.id, pkg.id)}
             onToggle={() => togglePackage(selectedCategory.id, pkg.id)}

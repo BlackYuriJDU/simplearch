@@ -66,7 +66,10 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [scriptResult, setScriptResult] = useState<ScriptGenerationResult | null>(null);
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
 
-  // Restore selections from localStorage on client mount
+  // Restore selections from localStorage on client mount. Deliberate
+  // post-hydration restore: initial state must match the server-rendered
+  // recommended selections to avoid a hydration mismatch, so saved
+  // selections can only be applied in an effect after mount.
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -75,13 +78,14 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         if (parsed && typeof parsed === "object") {
           // Prune any deleted categories/packages automatically
           const cleaned = pruneInvalidSelections(parsed, categories);
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- post-hydration localStorage restore, see above
           setSelections(cleaned);
         }
       }
     } catch {
       // Ignore storage read errors
     }
-    setIsHydrated(true);
+    setIsHydrated(true); // gates the save effect until restore has run
   }, [categories]);
 
   // Save selections to localStorage
@@ -191,10 +195,11 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
 
   const selectedCount = selectedPackages.length;
 
-  // Build manifest
-  const manifest = useMemo<SelectionManifest>(() => {
+  // Manifest fields derived from selections. The timestamp is stamped in
+  // generateScript (when the script is actually generated), not during
+  // render, so it cannot go stale while the user edits selections.
+  const manifestBase = useMemo<Omit<SelectionManifest, "timestamp">>(() => {
     return {
-      timestamp: Date.now(),
       mode: selections["installation-mode"]?.[0] || "mode-2-minimal-recommended",
       gpuDriver: selections["gpu-driver"]?.[0] || "gpu-intel",
       aurHelper: selections["aur-helper"]?.[0] || "paru",
@@ -204,6 +209,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
 
   // Generate Script & Trigger Edge KV Upload
   const generateScript = useCallback(async () => {
+    const manifest: SelectionManifest = { ...manifestBase, timestamp: Date.now() };
     // 1. Generate client-side immediately
     const rawScript = generateInstallScript({ manifest, catalog: categories });
 
@@ -253,7 +259,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         error: "Notice: Running in offline / local development mode (Cloudflare KV not bound)."
       });
     }
-  }, [manifest, categories]);
+  }, [manifestBase, categories]);
 
   const openTerminal = () => {
     generateScript();
