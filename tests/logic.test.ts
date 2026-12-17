@@ -314,9 +314,9 @@ describe("SimpleArch File-Driven Logic Test Suite", () => {
 
     // 1. POST /api/script with a manifest: script is generated server-side.
     // A client-supplied script field must be ignored, never stored.
-    const postReq = new Request("https://simplearch.snowfox.live/api/script", {
+    const postReq = new Request("https://simplearch.live/api/script", {
       method: "POST",
-      headers: { "Content-Type": "application/json", host: "simplearch.snowfox.live" },
+      headers: { "Content-Type": "application/json", host: "simplearch.live" },
       body: JSON.stringify({ manifest, script: "#!/bin/bash\necho pwned" })
     });
 
@@ -335,7 +335,7 @@ describe("SimpleArch File-Driven Logic Test Suite", () => {
 
     // 2. Script-only upload (old contract) is rejected.
     const scriptOnlyRes = await onRequestPost({
-      request: new Request("https://simplearch.snowfox.live/api/script", {
+      request: new Request("https://simplearch.live/api/script", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ script: "#!/bin/bash\necho pwned" })
