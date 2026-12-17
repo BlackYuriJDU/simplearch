@@ -210,7 +210,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     // Initial local state
     setScriptResult({
       script: rawScript,
-      command: "curl -fsSL https://simplearch.snowfox.live/s/generating/install.sh | bash",
+      command: "curl -fsSL https://simplearch.live/s/generating/install.sh | bash",
       loading: true
     });
     setIsTerminalOpen(true);
