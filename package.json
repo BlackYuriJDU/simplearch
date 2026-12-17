@@ -9,7 +9,8 @@
     "build": "next build",
     "start": "next start",
     "test": "tsx --test tests/logic.test.ts",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postbuild": "node scripts/copy-guide.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
