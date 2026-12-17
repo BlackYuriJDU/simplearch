@@ -7,4 +7,4 @@ Please read [`AGENTS.md`](AGENTS.md) for the master briefing and design constrai
 - **Pre-Install Visual Guide Site:** [`guides/simplearch-guide/`](guides/simplearch-guide/)
 - **Post-Install Web Selector & Script Engine:** [`src/`](src/)
 - **Contributor Package Template:** [`package-template/`](package-template/)
-- **Original v6 Specification:** [`docs/simplearch_v6.md`](docs/simplearch_v6.md)
+- **Original v6 Specification:** [`docs/archive/simplearch_v6.md`](docs/archive/simplearch_v6.md)

@@ -4,7 +4,7 @@
 
 SimpleArch is a dual-layer platform for Arch Linux providing:
 1. **Interactive Pre-Install Guide:** Step-by-step visual guidance through official `archinstall` (prescribing the **Minimal** profile for clean desktop ownership).
-2. **Post-Install Web Selector & Script Generator:** An à la carte catalog across 35+ categories generating a single, safe post-install shell script that automates GPU driver setup, bootstraps an AUR helper, installs packages, pulls modular baseline dotfiles, and displays a first-boot keybinding cheat-sheet.
+2. **Post-Install Web Selector & Script Generator:** An à la carte catalog across 42 categories generating a single, safe post-install shell script that automates GPU driver setup, bootstraps an AUR helper, installs packages, pulls modular baseline dotfiles, and displays a first-boot keybinding cheat-sheet.
 
 ---
 
@@ -18,7 +18,7 @@ SimpleArch is a dual-layer platform for Arch Linux providing:
 - **GPU Driver Resolution:** Because `archinstall` Minimal includes no display drivers, SimpleArch detects and installs the complete graphics stack for Intel, AMD, NVIDIA (DKMS or Open), or Virtual Machines.
 - **Safe, Non-Destructive Dotfiles:** Baseline configs pulled from Haw's modular GitHub repo with automatic `.bak1`, `.bak2` backups.
 - **Headless TTY Delivery:** Client-side script generation with instant copy-paste here-doc or downloadable `.sh` for bare Arch consoles without a web browser.
-- **Decentralized Contributor Workflow:** Community members can submit new packages simply by downloading [`package-template.zip`](package-template.zip), filling [`metadata.json`](package-template/metadata.json), adding before/after screenshots to `media/`, and submitting via GitHub Issue or PR.
+- **Decentralized Contributor Workflow:** Community members can submit new packages by copying the [`package-template/`](package-template/) folder, filling [`metadata.json`](package-template/metadata.json), adding before/after screenshots to `media/`, and submitting via GitHub Issue or PR.
 
 ---
 
@@ -27,12 +27,10 @@ SimpleArch is a dual-layer platform for Arch Linux providing:
 ```text
 simplearch/
 ├── AGENTS.md                          # Master AI agent briefing & architectural rules
-├── docs/
+├── docs/                              # See docs/README.md (live / reference / archive)
 │   ├── SIMPLEARC_FINDINGS.md          # Comprehensive technical findings, decisions & conflict resolution
-│   ├── Arch_Linux_Post_Install_Master_Handbook.md # Deep post-install handbook
-│   ├── archinstall_guide_for_simplearch_website.md # Pre-install guide walkthrough text
-│   ├── simplearch_v6.md               # Original v6 architecture spec
-│   └── simplearch_package_research.md # 35+ category package research
+│   ├── reference/                     # Post-install handbook & desktop architecture guide
+│   └── archive/                       # Superseded spec, package research, guide source text
 ├── data/
 │   └── categories/                    # File-driven categories (42 independent JSON definitions)
 ├── functions/                         # Cloudflare Pages Functions (Edge API & KV 24-hr script delivery)
@@ -58,10 +56,11 @@ simplearch/
 
 - [AI Agent Master Briefing](AGENTS.md)
 - [Comprehensive Findings & Technical Decisions](docs/SIMPLEARC_FINDINGS.md)
-- [Post-Install Master Handbook](docs/Arch_Linux_Post_Install_Master_Handbook.md)
-- [Pre-Install Guide Walkthrough Text](docs/archinstall_guide_for_simplearch_website.md)
+- [Post-Install Master Handbook](docs/reference/Arch_Linux_Post_Install_Master_Handbook.md)
+- [Pre-Install Guide Walkthrough Text (archived)](docs/archive/archinstall_guide_for_simplearch_website.md)
 - [Contributor Submission Template](package-template/README.md)
-- [SimpleArch Specification v6](docs/simplearch_v6.md)
+- [SimpleArch Specification v6 (archived)](docs/archive/simplearch_v6.md)
+- [Documentation index](docs/README.md)
 
 ---
 
@@ -79,3 +78,5 @@ npm run build
 ```
 
 To preview the standalone Pre-Install Guide site, open `guides/simplearch-guide/index.html` in any web browser.
+
+`src/data/catalog.json` is generated from `data/categories/*.json` by `scripts/compile-catalog.mjs` (run automatically on `npm run dev` / `npm run build`) and is committed deliberately, so a fresh clone works with no build step. CI recompiles it and fails if the committed copy has drifted from `data/categories/` (ignoring the `generatedAt` timestamp).

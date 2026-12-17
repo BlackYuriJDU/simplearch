@@ -1,5 +1,5 @@
-import { Category, PackageItem, SelectionManifest } from "@/types/catalog";
-import { pruneInvalidSelections } from "@/lib/catalogLoader";
+import { Category, PackageItem, SelectionManifest } from "../types/catalog";
+import { pruneInvalidSelections } from "./catalogLoader";
 
 export interface ScriptEngineOptions {
   manifest: SelectionManifest;

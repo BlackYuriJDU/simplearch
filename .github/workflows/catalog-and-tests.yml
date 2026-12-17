@@ -1,0 +1,25 @@
+name: Catalog drift check and tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # src/data/catalog.json is committed deliberately (fresh clone works
+      # with no build step). Fail if it has drifted from data/categories/.
+      # -I ignores the generatedAt timestamp line, which changes every run.
+      - name: Catalog is in sync with data/categories
+        run: |
+          node scripts/compile-catalog.mjs
+          git diff -I '"generatedAt"' --exit-code -- src/data/catalog.json
+      - run: npm test

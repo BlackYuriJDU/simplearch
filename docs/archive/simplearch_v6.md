@@ -1,3 +1,5 @@
+> **Archived 2026-12-17:** original v6 specification, superseded by the implementation in `src/`, `data/categories/`, and `guides/`. Kept for history; do not build from this.
+
 # Project SimpleArch (v6)
 
 Turns a bare Arch install into a **complete, working daily-driver OS** — dev work, gaming, and
