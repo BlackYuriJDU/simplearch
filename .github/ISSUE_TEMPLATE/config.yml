@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: SimpleArch live site
+    url: https://simplearch.live
+    about: Use the selector, or check whether the issue still reproduces on the live site before filing.
+  - name: Pre-install guide
+    url: https://simplearch.live/guides/simplearch-guide/index.html
+    about: The archinstall walkthrough; check here first for install-step questions.

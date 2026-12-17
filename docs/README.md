@@ -12,7 +12,7 @@
 Background reading, not product specification:
 
 - [reference/Arch_Linux_Post_Install_Master_Handbook.md](reference/Arch_Linux_Post_Install_Master_Handbook.md)
-- [reference/the-complete-linux-desktop-architecture-and-ricing-master-guide.md](reference/The%20Complete%20Linux%20Desktop%20Architecture%20&%20Ricing%20Master%20Guide.md)
+- [reference/the-complete-linux-desktop-architecture-and-ricing-master-guide.md](reference/the-complete-linux-desktop-architecture-and-ricing-master-guide.md)
 
 ## Archive
 
