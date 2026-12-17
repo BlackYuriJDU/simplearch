@@ -33,6 +33,38 @@ describe("SimpleArch File-Driven Logic Test Suite", () => {
     assert.ok(getCategoryById("compositor-wm"), "compositor-wm must exist");
   });
 
+  it("keeps category and package IDs unique and package fields valid", () => {
+    const categoryIds = new Set<string>();
+    const packageIds = new Set<string>();
+    for (const category of getAllCategories()) {
+      assert.ok(!categoryIds.has(category.id), `Duplicate category: ${category.id}`);
+      categoryIds.add(category.id);
+      for (const [index, pkg] of category.packages.entries()) {
+        const label = `${category.id}/${pkg.id || "package #" + (index + 1)}`;
+        for (const field of ["id", "name", "packageName", "description"] as const) {
+          assert.ok(typeof pkg[field] === "string" && pkg[field].trim(), `${label}: missing ${field}`);
+        }
+        assert.ok(pkg.source === "repo" || pkg.source === "aur", `${label}: invalid source ${pkg.source}`);
+        assert.ok(!packageIds.has(pkg.id), `Duplicate package: ${label}`);
+        packageIds.add(pkg.id);
+      }
+    }
+  });
+
+  it("resolves each dependency within its target category", () => {
+    for (const { id, dependsOn } of getAllCategories()) {
+      if (!dependsOn) continue;
+      const target = getCategoryById(dependsOn.category);
+      assert.ok(target, `${id}: unknown category ${dependsOn.category}`);
+      const { value } = dependsOn;
+      if (value === undefined) continue;
+      for (const packageId of Array.isArray(value) ? value : [value]) {
+        assert.ok(target.packages.some(pkg => pkg.id === packageId),
+          `${id}: unknown package ${target.id}/${packageId}`);
+      }
+    }
+  });
+
   it("should handle dynamic category addition and deletion seamlessly", () => {
     const categoriesDir = path.resolve("./data/categories");
     const testCatFile = path.join(categoriesDir, "99-test-custom-widget.json");
