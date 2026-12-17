@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useCatalog } from "@/context/CatalogContext";
-import { Terminal, BookOpen, RotateCcw, CheckSquare, Search, Sparkles } from "lucide-react";
+import { Terminal, BookOpen, RotateCcw, Search, Sparkles } from "lucide-react";
 
 export const WikiHeader: React.FC = () => {
   const {

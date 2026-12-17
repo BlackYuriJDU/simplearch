@@ -2,12 +2,11 @@
 
 import React, { useState } from "react";
 import { PackageItem, SelectionType } from "@/types/catalog";
-import { Check, ExternalLink, Image, Plus, Minus, Server, Settings } from "lucide-react";
+import { Check, ExternalLink, Image as ImageIcon, Server, Settings } from "lucide-react";
 import clsx from "clsx";
 
 interface WikiPackageCardProps {
   packageItem: PackageItem;
-  categoryId: string;
   selectionType: SelectionType;
   isSelected: boolean;
   onToggle: () => void;
@@ -15,7 +14,6 @@ interface WikiPackageCardProps {
 
 export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
   packageItem,
-  categoryId,
   selectionType,
   isSelected,
   onToggle
@@ -159,7 +157,7 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
                 }}
                 className="text-[11px] text-[#1793d1] hover:underline flex items-center gap-1 cursor-pointer"
               >
-                <Image className="w-3 h-3" />
+                <ImageIcon className="w-3 h-3" />
                 <span>{showScreenshot ? "Hide Preview" : "View Preview"}</span>
               </button>
             )}
@@ -176,6 +174,10 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
                   <span className="text-[10px] font-mono text-neutral-500 uppercase">
                     Preview: {packageItem.media.before_ricing.description || "Vanilla View"}
                   </span>
+                  {/* Static export with images.unoptimized: next/image would
+                      add no optimization, and preview dimensions are unknown
+                      at build time, so a plain lazy img is correct here. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={packageItem.media.before_ricing.file}
                     alt={packageItem.name}

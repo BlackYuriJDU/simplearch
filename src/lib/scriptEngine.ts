@@ -1,4 +1,4 @@
-import { Category, PackageItem, SelectionManifest } from "../types/catalog";
+import { Category, SelectionManifest } from "../types/catalog";
 import { pruneInvalidSelections } from "./catalogLoader";
 
 export interface ScriptEngineOptions {

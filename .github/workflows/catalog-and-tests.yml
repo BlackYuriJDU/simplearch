@@ -22,4 +22,5 @@ jobs:
         run: |
           node scripts/compile-catalog.mjs
           git diff -I '"generatedAt"' --exit-code -- src/data/catalog.json
+      - run: npm run lint
       - run: npm test

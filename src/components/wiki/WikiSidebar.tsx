@@ -106,7 +106,7 @@ export const WikiSidebar: React.FC = () => {
 
         {groupedPhases.length === 0 && (
           <div className="p-4 text-center text-neutral-500 text-xs">
-            No matching categories for "{searchQuery}".
+            No matching categories for &quot;{searchQuery}&quot;.
           </div>
         )}
       </div>
