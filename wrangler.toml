@@ -1,0 +1,12 @@
+# Cloudflare Pages configuration for SimpleArch.
+# Production project/binding are also managed by Terraform
+# (~/.cloudflare-terraform/simplearch.tf on rubait's PC); keep values in sync.
+name = "simplearch"
+pages_build_output_dir = "out"
+compatibility_date = "2026-10-29"
+compatibility_flags = ["nodejs_compat"]
+
+[[kv_namespaces]]
+binding = "SIMPLEARCH_KV"
+id = "90ab68bd81e942999d12e23c48abebcc"
+preview_id = "90ab68bd81e942999d12e23c48abebcc"
