@@ -192,7 +192,7 @@ simplearch --logs   # Tails .site.log in real-time
 ## 11. External Obsidian Vault Documentation
 
 Additional raw research notes and guides exist in the user's local Obsidian Vault at `~/Documents/Obsidian Vault/`:
-* `The Complete Linux Desktop Architecture & Ricing Master Guide.md` (copied in `docs/reference/`)
+* `the-complete-linux-desktop-architecture-and-ricing-master-guide.md` (copied in `docs/reference/`)
 * `archinstall_guide_for_simplearch_website.md` (archived copy in `docs/archive/`)
 * `archinstall-selections.md`
 * `simple arch.md`
