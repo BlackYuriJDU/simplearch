@@ -27,24 +27,37 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
       onClick={onToggle}
       className={clsx(
         "border rounded p-3.5 transition-all cursor-pointer font-sans select-none relative group",
+        // Keyboard focus lives on the selection toggle below; outline the whole
+        // card while it has visible focus so the focused package is obvious.
+        "has-[[data-card-toggle]:focus-visible]:outline-2 has-[[data-card-toggle]:focus-visible]:outline-offset-2 has-[[data-card-toggle]:focus-visible]:outline-[#1793d1]",
         isSelected
           ? "border-[#1793d1] bg-[#1793d1]/5 shadow-sm"
           : "border-neutral-800 bg-neutral-900/40 hover:border-neutral-700 hover:bg-neutral-900/80"
       )}
     >
       <div className="flex items-start gap-3">
-        {/* Selection Indicator (Radio or Checkbox style) */}
-        <div
+        {/* Selection Indicator (Radio or Checkbox style). A real button so the
+            card can be reached with Tab and toggled with Enter/Space; the card
+            itself stays a plain clickable div because it contains links. */}
+        <button
+          type="button"
+          data-card-toggle
+          aria-pressed={isSelected}
+          aria-label={`Select ${packageItem.name}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle();
+          }}
           className={clsx(
-            "w-4 h-4 mt-0.5 rounded flex items-center justify-center shrink-0 border transition-colors",
+            "w-4 h-4 mt-0.5 rounded flex items-center justify-center shrink-0 border transition-colors cursor-pointer focus:outline-none",
             selectionType === "single" ? "rounded-full" : "rounded",
             isSelected
               ? "border-[#1793d1] bg-[#1793d1] text-black"
               : "border-neutral-700 bg-neutral-950 text-transparent group-hover:border-neutral-500"
           )}
         >
-          <Check className="w-3 h-3 stroke-[3]" />
-        </div>
+          <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
+        </button>
 
         {/* Content Body */}
         <div className="flex-1 min-w-0 space-y-2">

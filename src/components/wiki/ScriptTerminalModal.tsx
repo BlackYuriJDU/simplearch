@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useCatalog } from "@/context/CatalogContext";
 import { Terminal, Copy, Check, Download, X, AlertTriangle, Loader2 } from "lucide-react";
 
@@ -8,8 +8,35 @@ export const ScriptTerminalModal: React.FC = () => {
   const { isTerminalOpen, closeTerminal, scriptResult, selectedCount } = useCatalog();
   const [copiedCommand, setCopiedCommand] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const isOpen = isTerminalOpen && !!scriptResult;
+  // closeTerminal is recreated on every provider render; read it through a
+  // ref so the effect below runs once per open, not on every re-render.
+  const closeRef = useRef(closeTerminal);
+  useEffect(() => {
+    closeRef.current = closeTerminal;
+  });
 
-  if (!isTerminalOpen || !scriptResult) return null;
+  // Escape closes the dialog (the close button's tooltip promises it). Focus
+  // moves into the dialog on open and back to whatever opened it on close.
+  useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeRef.current();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      opener?.focus?.();
+    };
+  }, [isOpen]);
+
+  if (!isOpen || !scriptResult) return null;
 
   const handleCopyCommand = () => {
     navigator.clipboard.writeText(scriptResult.command);
@@ -37,12 +64,19 @@ export const ScriptTerminalModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="w-full max-w-4xl max-h-[92vh] bg-neutral-950 border border-neutral-800 rounded-lg flex flex-col shadow-2xl overflow-hidden font-mono">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="script-modal-title"
+        tabIndex={-1}
+        className="w-full max-w-4xl max-h-[92vh] bg-neutral-950 border border-neutral-800 rounded-lg flex flex-col shadow-2xl overflow-hidden font-mono focus:outline-none"
+      >
         {/* Terminal Header Bar */}
         <div className="p-3 border-b border-neutral-800 bg-neutral-900/70 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs text-neutral-300">
-            <Terminal className="w-4 h-4 text-[#1793d1]" />
-            <span className="font-semibold text-neutral-100">SimpleArch Orchestration Script</span>
+            <Terminal className="w-4 h-4 text-[#1793d1]" aria-hidden="true" />
+            <h2 id="script-modal-title" className="font-semibold text-neutral-100">SimpleArch Orchestration Script</h2>
             <span className="text-neutral-500">•</span>
             <span className="text-neutral-400 text-[11px]">{selectedCount} packages configured</span>
           </div>
@@ -51,8 +85,9 @@ export const ScriptTerminalModal: React.FC = () => {
             onClick={closeTerminal}
             className="text-neutral-400 hover:text-neutral-100 p-1 rounded hover:bg-neutral-850 cursor-pointer"
             title="Close [Esc]"
+            aria-label="Close"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 

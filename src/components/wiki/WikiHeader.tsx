@@ -39,6 +39,7 @@ export const WikiHeader: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search packages, tools, categories... (e.g. hyprland, pipewire)"
+            aria-label="Search packages, tools and categories"
             className="w-full bg-neutral-900 border border-neutral-800 rounded px-2.5 pl-8 py-1 text-xs text-neutral-200 placeholder-neutral-500 focus:outline-none focus:border-[#1793d1] font-mono"
           />
           {searchQuery && (
