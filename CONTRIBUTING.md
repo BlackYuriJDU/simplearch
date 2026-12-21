@@ -34,7 +34,7 @@ All scripts are defined in `package.json`:
 - One JSON file per category in `data/categories/` (42 files, `NN-<id>.json`). Package shape is `PackageItem` in `src/types/catalog.ts`; category shape is `Category` in the same file.
 - `scripts/compile-catalog.mjs` compiles them into `src/data/catalog.json`, which is **committed deliberately** so a fresh clone works with no build step. If you edit `data/categories/`, run `node scripts/compile-catalog.mjs` (or `npm run dev`/`npm run build`) and commit the regenerated `src/data/catalog.json` with your change — CI recompiles and fails on drift (ignoring the `generatedAt` timestamp).
 - Invalid category files are warned about and skipped by the compiler, so check its output: it prints how many categories it discovered and compiled.
-- Submitting a new package for the catalog? See [`package-template/`](package-template/README.md) — and note issue #7: the template is being aligned with the real catalog schema, so when in doubt, copy the shape of an existing entry in the target `data/categories/*.json` file.
+- Submitting a new package for the catalog? See [`package-template/`](package-template/README.md): its `metadata.json` is a single `PackageItem` you paste into the target `data/categories/*.json` file, and its README lists every category file and field.
 
 ## Code style
 

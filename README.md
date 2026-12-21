@@ -50,7 +50,7 @@ SimpleArch is a dual-layer platform for Arch Linux providing:
 - **GPU Driver Resolution:** Because `archinstall` Minimal includes no display drivers, SimpleArch detects and installs the complete graphics stack for Intel, AMD, NVIDIA (DKMS or Open), or Virtual Machines.
 - **Safe, Non-Destructive Dotfiles:** Baseline configs pulled from Haw's modular GitHub repo with automatic `.bak1`, `.bak2` backups.
 - **Headless TTY Delivery:** Client-side script generation with instant copy-paste here-doc or downloadable `.sh` for bare Arch consoles without a web browser.
-- **Decentralized Contributor Workflow:** Community members can submit new packages by copying the [`package-template/`](package-template/) folder, filling [`metadata.json`](package-template/metadata.json), adding before/after screenshots to `media/`, and submitting via GitHub Issue or PR.
+- **Decentralized Contributor Workflow:** Community members can submit new packages by following [`package-template/`](package-template/README.md): copy [`metadata.json`](package-template/metadata.json) (one `PackageItem`) into the right `data/categories/*.json` file, put screenshots under `public/media/<package-id>/`, and submit a PR (or attach the filled template to a GitHub Issue).
 
 ---
 
