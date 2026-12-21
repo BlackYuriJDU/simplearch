@@ -1,4 +1,8 @@
-Place your before-and-after ricing screenshots, GIFs, or WebM clips in this folder:
-- vanilla.png (Required: Default appearance before configuration)
-- riced-example-1.png (Required: Customized/riced example)
-- demo.gif / demo.webm (Optional: Dynamic animations, menus, or window switching)
+Optional preview images for the package card ("View Preview").
+
+- vanilla.png      default appearance (media.before_ricing.file)
+- riced-1.png      a customized setup (media.after_ricing[].file)
+
+In the repository these go in public/media/<package-id>/ and are referenced
+from metadata.json as /media/<package-id>/<file>. See ../README.md, step 3.
+Use dummy/throwaway setups only; no personal data in screenshots.
