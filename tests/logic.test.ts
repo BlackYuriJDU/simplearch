@@ -95,6 +95,21 @@ describe("SimpleArch File-Driven Logic Test Suite", () => {
     assert.deepEqual(rows, expected, "Package template category table differs from content categories/");
   });
 
+it("keeps the package template in sync with the PackageItem schema", () => {
+    const schema = fs.readFileSync("./src/types/catalog.ts", "utf8");
+    const block = schema.split("export interface PackageItem {")[1]?.split("}")[0];
+    assert.ok(block, "PackageItem interface not found in src/types/catalog.ts");
+    const fields = [...block.matchAll(/^\s+(\w+)\??:/gm)].map((match) => match[1]);
+    assert.ok(fields.length > 0, "No PackageItem fields parsed");
+
+    // Maintainer-managed fields the template README tells submitters to leave out.
+    const maintainerManaged = new Set(["isOmarchyDefault", "defaultConfigRepo", "dotfiles"]);
+    const template = JSON.parse(fs.readFileSync(path.join(CONTENT_DIR, "package-template", "metadata.json"), "utf8"));
+    const missing = fields.filter((field) => !maintainerManaged.has(field) && !(field in template));
+
+    assert.deepEqual(missing, [], `Package template metadata.json is missing PackageItem fields: ${missing.join(", ")}`);
+  });
+
   it("should compile and discover all category JSON files", () => {
     const catalog = compileCatalog();
     assert.ok(catalog.totalCategories >= 40, `Expected >= 40 categories, got ${catalog.totalCategories}`);
