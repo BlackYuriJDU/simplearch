@@ -16,6 +16,28 @@ import { onRequestPost } from "../functions/api/script";
 import { onRequestGet } from "../functions/s/[id]/install.sh";
 
 describe("SimpleArch File-Driven Logic Test Suite", () => {
+  it("keeps the package template category table in sync with category files", () => {
+    const categoriesDir = path.resolve("./data/categories");
+    const expected = fs.readdirSync(categoriesDir)
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => {
+        const category = JSON.parse(fs.readFileSync(path.join(categoriesDir, name), "utf8"));
+        return [name, category.id, category.name, category.selectionType].join(" | ");
+      })
+      .sort();
+
+    const readme = fs.readFileSync("./package-template/README.md", "utf8");
+    const section = readme.split("## 1. Pick the category file")[1]?.split("\n## 2.")[0];
+    assert.ok(section, "Package template category table section not found");
+    const rows = section.split("\n")
+      .filter((line) => line.startsWith("|"))
+      .slice(2)
+      .map((line) => line.split("|").slice(1, -1).map((cell) => cell.trim().replace(/^`|`$/g, "")).join(" | "))
+      .sort();
+
+    assert.deepEqual(rows, expected, "Package template category table differs from data/categories");
+  });
+
   it("should compile and discover all category JSON files", () => {
     const catalog = compileCatalog();
     assert.ok(catalog.totalCategories >= 40, `Expected >= 40 categories, got ${catalog.totalCategories}`);
