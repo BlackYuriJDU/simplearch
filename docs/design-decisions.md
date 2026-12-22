@@ -1,0 +1,265 @@
+# SimpleArch design decisions
+
+**Status:** living document. **Started:** 2026-12-23.
+
+This file records design proposals brought to the project, the reviewed
+verdict on each (accept / partial accept / reject / better alternative), the
+rationale, and the trigger that would promote a deferred item. It exists so
+decisions are not relitigated from memory and proposals are not mistaken for
+commitments.
+
+Rules for this document:
+
+- **Proposals, decisions, and undecided items are labelled as such.** A
+  proposal recorded here is not a plan until it appears under Accept or in
+  the roadmap with its trigger met.
+- **Entries are dated. Append, don't rewrite history.** When a verdict
+  changes, add a dated entry saying what changed and why; leave the old
+  reasoning visible.
+- Cross-cutting schema changes land in this (app) repo first, then content
+  in [simplearch-content](https://github.com/snowfox-rubait/simplearch-content)
+  uses them — never content-first.
+
+**Architecture in one line:** git is the database, GitHub is the moderation
+system, the site is a generated view.
+
+---
+
+## 2026-12-23 — Three external proposal summaries, reviewed
+
+Rubait brought three discussion summaries (from an external AI conversation)
+proposing SimpleArch's evolution. Summarised faithfully, then reviewed:
+
+1. **Wikipedia-style contribution system.** Cloudflare Pages + Workers,
+   D1 for contributors/submissions/rejections, R2 for media (private
+   staging + public bucket, `media.simplearch.live`), Queues for PR
+   generation/notifications. GitHub OAuth → automatic PR; Google OAuth →
+   contribution email. Rejection database (resources and restricted
+   contributors, kept separate), media upload validation/scanning/SVG
+   sanitisation, revision history, attribution, reversibility, submission
+   dashboard, audit logs, account linking.
+2. **Software discovery expansion.** Expand package metadata (identity,
+   branding, sources, installation, compatibility, media, evaluation,
+   configuration, verification); dedicated page per application
+   (`simplearch.live/packages/hyprland`); ricing showcase (default vs
+   community appearance, before/after, themes, GIFs, videos, downloadable
+   configs); per-package tree in the content repo
+   (`packages/<id>/details.json` + `media/`); roadmap ordered
+   metadata-first, then pages, then gallery, then configs, then
+   alternatives/community, then automated verification.
+3. **Three-column wireframe.** Left: hierarchical category navigation.
+   Middle: configuration selector with active/archived filters and
+   default/recent sorting. Right: persistent details inspector (media
+   carousel, about, sources, pros/cons, status, related software).
+   Dedicated software pages behind a details icon; global nav
+   (guide · about · generate script); contribution backend as in (1).
+
+**Factual correction:** summary 3 describes the contribution backend
+(Google/GitHub auth, automatic PRs, rejection checks, R2 staging) as the
+*existing* process. It is not; it is proposal (1), none of it built. The
+existing process is GitHub issues/PRs against simplearch-content, gated by
+the content validator, with merge → dispatch → auto-deploy. Proposals must
+not harden into assumed facts.
+
+Context at review time: 42 categories, 137 packages, selector + guide live
+at simplearch.live, content split into simplearch-content (2026-12-22),
+first external content PR merged 2026-12-22, search presence minimal
+(14 impressions, 0 clicks in 28 days). The verdicts below are sized to
+that reality; several rejects are "not yet, trigger named" rather than
+"never".
+
+### Accept
+
+- **Configuration / information / documentation separation.** Selector
+  (configure), package pages (investigate), guide (install) are distinct
+  surfaces over one content source, cross-linked rather than merged.
+- **Dedicated package pages** at `/packages/<id>/`, reached via a details
+  icon on the selector card, generated from data that already exists.
+  Verified in the live schema: packages already carry `pros`, `cons`,
+  `stabilityScore`, `recommended`, `websiteUrl`, `tags`, and (since
+  2026-12-22) `services`/`userServices`/`envVars`. No new content burden
+  is required to ship pages; they are the cheapest indexable surface the
+  site can gain.
+- **Content repo stays canonical.** Selector metadata and any future
+  detail data join on the shared package ID; one dynamic page template,
+  never hand-built per-package pages.
+- **Three-column desktop layout, eventually.** It is the proven
+  app-store/package-manager pattern (Flathub, GNOME Software, VS Code
+  extensions). Generate Script always accessible; selection preserved
+  while navigating categories.
+- **Contribution principles** (independent of any backend): unified
+  validation, immutable provider contributor IDs, idempotency (no
+  duplicate submissions/PRs), private-before-public for uploads,
+  resource-rejection and contributor-restriction as separate concepts,
+  upstream maintenance distinguished from Arch/AUR package maintenance,
+  structured compatibility labels over vague tags, media attribution
+  recorded, and extensive media/documentation never mandatory for
+  contributors.
+- **Generated-script safety and idempotency are first-class.** Open since
+  the 2026-12-10 review and still owed: the generated script must not
+  report success on partial failure (`|| true` masking), and dotfiles
+  handling needs backup/rollback discipline. This outranks every
+  expansion item in this document.
+
+### Partial accept (accepted in reduced or deferred form)
+
+- **Metadata expansion → tiny optional overlay only.** An optional
+  per-package `details.json` with a small schema (website, ArchWiki link,
+  screenshots, alternatives), rendered when present, absent without
+  penalty. Schema lands in the app repo first, content follows. Prefer
+  AppStream metainfo conventions over inventing fields.
+- **Ricing showcase → link/embed-first, and last.** Screenshots where they
+  exist, configs as links to their repos, videos as embeds (see media
+  decision). Gallery infrastructure only when media actually arrives.
+- **Details inspector → later, reusing page components.** Pages first
+  (shareable URLs, SEO, mobile); the inspector becomes a compact preview
+  of the same components linking to the full page. Two conditions are
+  non-negotiable when it is built: *focus-for-inspection and
+  checked-for-install are separate states* (clicking to look must never
+  add a package to the script), and a defined mobile collapse
+  (drill-down, bottom sheet, or tabs — undecided, see open questions).
+- **Contribution form → static first, backend only at volume.** First a
+  static form emitting a prefilled GitHub issue (friction reduction, zero
+  backend/auth/database). A GitHub-OAuth form with a GitHub App creating
+  PRs (contributor as co-author) is promoted only when a trigger fires:
+  ~10+ content submissions/month, repeated resubmission of rejected
+  resources, or contributors demonstrably lost at the GitHub step. If
+  built, D1 holds *only* submission metadata and a rejection cache —
+  never content. Note the blast radius that justifies the gate: a GitHub
+  App with write access to simplearch-content is write access to what
+  ends up in generated `curl | bash` scripts.
+- **Rejection system → GitHub-native until volume.** Until the triggers
+  above fire, rejection records are closed PRs/issues with a label,
+  searchable when a resource is resubmitted. No separate database.
+
+### Reject
+
+- **Google OAuth → contribution email. Permanent.** No diff, no review
+  thread, no attribution, attachments in email, manual transcription into
+  the catalog, and personal-data liability (Google IDs, emails) for zero
+  review value. Identity without a GitHub account buys nothing because
+  review happens on GitHub.
+- **D1 as content/submission database now; Queues; a moderation dashboard
+  duplicating GitHub; account linking.** Git already provides revision
+  history, attribution, and reversibility; GitHub already provides
+  moderation, discussion, and contributor identity. Parallel systems
+  create dual sources of truth (D1 vs git diverge the moment a PR is
+  edited in review) and permanent ops: migrations, backups, an email
+  provider, two OAuth apps, session/CSRF handling, privacy obligations.
+  Queues solve a throughput problem orders of magnitude away.
+- **Hand-maintained metadata copied from upstream/AUR/AppStream**
+  (license, version, maintenance status, compatibility). Copied data
+  rots; a "last verified" date advertises the rot; a wrong compatibility
+  label is worse than none because users act on it. Fetch at build time
+  or link out — ArchWiki, archlinux.org/packages, and the AUR already
+  are the documentation layer. SimpleArch's differentiation is curation
+  plus install integration, not documentation volume. Pros/cons and
+  stability scores already in the schema stay, but expanding editorial
+  evaluation across all packages is not accepted (authorship, disputes,
+  staleness).
+- **Videos or downloadable configs hosted in git; downloadable configs
+  hosted at all.** Configs link to their repositories. Hosted configs are
+  executable content users will run, with the same supply-chain review
+  burden as generated scripts.
+- **Inspector and dedicated pages built simultaneously.** Two detail
+  surfaces over one data source drift and double every presentation
+  decision. Sequenced instead (pages, then inspector).
+- **Archived/recent filters and hierarchical categories before the data
+  exists.** No archived flag, no date field, categories are flat (42,
+  grouped by phase). These are schema projects smuggled in as UI; revisit
+  when the underlying data is real.
+- **Metadata-first roadmap order.** Weeks of schema and data entry before
+  anything ships or ranks. Inverted in the roadmap below: pages from
+  existing data first, metadata accretes where contributors supply it.
+
+### Media decision (2026-12-23, rubait + Muse)
+
+Images/media will outgrow git — that is a matter of time, and R2 is the
+right eventual home for approved public media. Sizing: guide screenshots
+are ~666 KB today; 137 packages × 2 screenshots × ~300 KB ≈ 82 MB, before
+ricing galleries. That is clone pain, binary PR review pain, and pressure
+against GitHub's repo-size guidance. R2 offers zero egress fees and a
+clean `media.simplearch.live` origin.
+
+**But migration is trigger-based, not now.** Migrate when any of: media in
+the content repo exceeds ~50–100 MB, or ~500 images, or clone/PR pain is
+measurably real. (Threshold confirmation is an open question below.)
+Until the trigger: images live in simplearch-content with size caps and
+format guidance (WebP/AVIF preferred), enforced by the content validator.
+
+Design when triggered:
+
+- The content repo keeps only a **media manifest** per package: object
+  key, sha256, dimensions, license, attribution, official-vs-community.
+  Git remains the source of truth for *what media exists and why*; R2
+  holds bytes.
+- R2 objects are **content-addressed by hash with immutable keys** and
+  long cache lifetimes; a changed image is a new key, never an overwrite,
+  so catalog and media cannot version-skew silently.
+- Buckets and the media domain are **Terraform-managed**, like the rest
+  of the Cloudflare stack.
+- A **private staging bucket exists only when an upload form exists**,
+  with lifecycle expiry for unreviewed uploads; validation (type
+  signature, size, SVG sanitisation — SVG is an XSS vector) happens
+  before promotion to the public bucket.
+- Orphan cleanup (manifest entries removed ⇒ objects eventually deleted)
+  and backup/export of the bucket are designed at migration time, not
+  after.
+- The selector's critical path must never depend on media availability:
+  images are progressive enhancement, the tool works with media down.
+
+**Videos: YouTube/Vimeo embeds only, no self-hosted video files —
+rubait's rule, no exceptions by default.** Implementation notes: lazy
+facade (thumbnail + click-to-load iframe, no player weight until asked),
+`youtube-nocookie` host, no autoplay, plain-link fallback, attribution
+and license recorded in the manifest/overlay.
+
+One proposed exception is recorded as **undecided**: very short silent UI
+loops (a few seconds — e.g. a window-manager animation) may be better as
+animated WebP/WebM on R2 than a YouTube player (heavy iframe, branding, no
+seamless loop). Default remains embed-only until rubait decides.
+
+### Better alternative — phased roadmap
+
+Each phase ships and is measurable before the next; promotion is by
+evidence, not enthusiasm.
+
+- [ ] **Phase 1 — now.** Package pages generated from existing catalog
+  data + sitemap entries + structured data; search across the catalog;
+  **shareable configuration URLs** (selections encoded in the link — the
+  most viral feature a config builder can have, absent from all three
+  proposals); optional `details.json` overlay schema.
+- [ ] **Phase 2 — when package pages get traction** (impressions/clicks
+  in Search Console): automated CI verification — AUR/repo package
+  existence, link liveness, failures become issues; static contribution
+  form → prefilled GitHub issue.
+- [ ] **Phase 3 — when desktop usage is proven** (analytics: desktop-
+  dominant, long selector sessions): three-column redesign with
+  focus/selection separation and defined mobile collapse; inspector
+  reusing page components.
+- [ ] **Phase 4 — when volume triggers fire** (see partial accept):
+  GitHub-OAuth submission form + GitHub App PR creation; D1 metadata-only.
+  R2 media migration runs on its own independent trigger (above), in
+  whichever phase it fires.
+
+### Open questions
+
+- **Package identity/slug rules.** A catalog entry is a selector item;
+  the same software may arrive via pacman, AUR, or a category bundle.
+  One canonical `/packages/<id>/` per what — app or entry? Slug collision
+  and multi-source rules needed before 137 URLs bake in an answer.
+- **Mobile layout form** for the three-column redesign (drill-down vs
+  bottom-sheet inspector vs tabs).
+- **Short-loop video exception** (animated WebP/WebM on R2 vs embed-only
+  absolute).
+- **R2 migration trigger threshold** confirmation (~50–100 MB / ~500
+  images / measured pain).
+
+---
+
+## Decision log
+
+Append dated entries here as verdicts change or triggers fire.
+
+- **2026-12-23** — Document created from the three-proposal review above.
+  No phase started; Phase 1 awaiting rubait's go.
