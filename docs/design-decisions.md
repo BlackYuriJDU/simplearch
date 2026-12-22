@@ -392,17 +392,45 @@ consequences. Accepted with the model below; three corrections to the
 proposal as stated (terminology, repo placement, and a hard
 prerequisite).
 
-**Terminology — three distinct options, never conflated:**
+**Terminology — distinct options, never conflated** (corrected
+2026-12-23 per rubait; supersedes the earlier "None preselected"
+model):
 
-- **None (upstream default)** — no config file installed; the app
-  generates its own. This is what "default" means upstream.
-- **SimpleArch default** — a curated sensible config maintained by the
-  project.
+- **Default (SimpleArch minimal-usable)** — rubait's definition: "the
+  absolute minimum config to make the system somewhat usable, assuming
+  the user just installed Arch with the minimal profile and used our
+  post-install script. This is for ricers who want minimal or no config
+  beforehand and want to do it themselves." **Default is preselected
+  for every selected package that has one, unless the user chooses
+  otherwise.**
+- **None** — no config file written; upstream behavior, the app
+  generates its own. An explicit user choice, never the silent
+  fallback presented as Default.
 - **Community variants** — contributed ricing configs.
+- **Combos** — profiles referencing variants (below).
 
-None is preselected unless a combo or mode implies otherwise. Users
-who want untouched upstream must never silently receive an opinionated
-config.
+The minimal-usable bar for a Default config: boots to a usable
+session; essential keybinds present (terminal, launcher, close window,
+exit session); readable fonts and scaling; no ricing opinions beyond
+usability; commented as a starting point for ricers to replace, not a
+finished setup.
+
+Implications:
+
+- Default is a maintained SimpleArch deliverable per package where one
+  is needed — but not every package needs one. Many CLI tools and apps
+  are usable with zero config. Priority is session-critical software:
+  window manager/compositor, bar, launcher, terminal, shell, editor,
+  notifications. Where no Default exists, the fallback is None and the
+  UI must say so honestly rather than implying a config will be
+  written.
+- Preselected-for-everything strengthens the prerequisites below:
+  backup/rollback before shipping, explicit overwrite preview, and the
+  script manifest listing every config file written.
+- Open question — Replace Existing Profile mode: preselected Default
+  configs would overwrite an existing setup there. That mode likely
+  needs a warning and/or a different preselection (None). Decision
+  needed before implementation.
 
 **Location — content repo first, dedicated repo on trigger.**
 Variants live at `simplearch-content/configs/<package-id>/<variant>/`
@@ -452,11 +480,13 @@ preview before selection. The inspector toggle is the Phase 3 surface;
 package pages can display variants earlier, since they already exist.
 
 **State.** Config choice enters the shareable URL and the script
-manifest, encoded as `hyprland@variant-x` with the default omitted.
-This is a deliberate v2 config-URL format decision, made once.
+manifest, encoded as `hyprland@variant-x`. Default is omitted from
+the encoding precisely because it is preselected; explicit None needs
+its own encoding (e.g. `hyprland@none`). This is a deliberate v2
+config-URL format decision, made once.
 
-**Pilot before opening contributions.** Hyprland, Waybar, Kitty — one
-curated variant each plus None — proving the manifest, validator, and
+**Pilot before opening contributions.** Hyprland, Waybar, Kitty — a
+Default (minimal-usable) config each, plus None — proving the manifest, validator, and
 script path end to end. Then contributions open via a new
 "Submit config variant" issue form alongside the existing Add / Edit /
 Request removal forms. Stale variants are flagged via the manifest's
@@ -518,3 +548,11 @@ Append dated entries here as verdicts change or triggers fire.
   backup/rollback is a prerequisite before the first community config
   ships; pilot Hyprland/Waybar/Kitty may precede Phase 3, inspector
   toggle is Phase 3. No implementation started.
+- **2026-12-23** — Correction (rubait): "default config" means the
+  absolute-minimum usable config for a fresh minimal-profile install
+  plus the SimpleArch post-install script, aimed at ricers who will
+  replace it themselves; Default is preselected for everything unless
+  the user chooses otherwise. This supersedes the earlier
+  None-preselected model in the config-variants section (kept above
+  as history). Replace Existing Profile interaction recorded as an
+  open question.
