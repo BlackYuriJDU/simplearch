@@ -34,4 +34,21 @@ export function nextFocusIndex(
 
 /** Selector for the elements a hand-rolled trap should cycle through. */
 export const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'a[href]:not([disabled]), button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])';
+
+/**
+ * Whether an element matched by {@link FOCUSABLE_SELECTOR} can actually take
+ * focus right now. Disabled controls and anything without a client rect
+ * (`display: none`, a hidden ancestor, zero size) are skipped, as is anything
+ * whose computed `visibility` keeps it out of the tab order.
+ *
+ * `visibility` is injectable so the decision can be tested without a DOM.
+ */
+export function isTrapFocusable(el: HTMLElement, visibility?: string): boolean {
+  if (el.hasAttribute("disabled")) {
+    return false;
+  }
+  if (el.getClientRects().length === 0) return false;
+  const resolved = visibility ?? getComputedStyle(el).visibility;
+  return resolved !== "hidden" && resolved !== "collapse";
+}

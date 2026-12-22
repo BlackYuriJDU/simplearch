@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useCatalog } from "@/context/CatalogContext";
 import { Terminal, Copy, Check, Download, X, AlertTriangle, Loader2 } from "lucide-react";
-import { FOCUSABLE_SELECTOR, nextFocusIndex } from "@/lib/focusTrap";
+import { FOCUSABLE_SELECTOR, isTrapFocusable, nextFocusIndex } from "@/lib/focusTrap";
 
 export const ScriptTerminalModal: React.FC = () => {
   const { isTerminalOpen, closeTerminal, scriptResult, selectedCount } = useCatalog();
@@ -37,7 +37,7 @@ export const ScriptTerminalModal: React.FC = () => {
       if (!dialog) return;
       const focusable = Array.from(
         dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      );
+      ).filter((el) => isTrapFocusable(el));
       if (focusable.length === 0) {
         e.preventDefault();
         return;

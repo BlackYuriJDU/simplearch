@@ -11,7 +11,7 @@ import {
   pruneInvalidSelections
 } from "../src/lib/catalogLoader";
 import { generateInstallScript } from "../src/lib/scriptEngine";
-import { nextFocusIndex } from "../src/lib/focusTrap";
+import { isTrapFocusable, nextFocusIndex } from "../src/lib/focusTrap";
 import { compileCatalog } from "../scripts/compile-catalog.mjs";
 import { onRequestPost } from "../functions/api/script";
 import { onRequestGet } from "../functions/s/[id]/install.sh";
@@ -21,6 +21,56 @@ import { onRequestGet } from "../functions/s/[id]/install.sh";
 const CONTENT_DIR = process.env.SIMPLEARCH_CONTENT_DIR
   ? path.resolve(process.env.SIMPLEARCH_CONTENT_DIR)
   : path.resolve("..", "simplearch-content");
+
+function fakeControl(options: {
+  rects?: number;
+  disabled?: boolean;
+} = {}) {
+  const attributes = new Map<string, string>();
+  if (options.disabled) attributes.set("disabled", "");
+  return {
+    getClientRects: () => ({ length: options.rects ?? 1 }),
+    hasAttribute: (name: string) => attributes.has(name),
+    getAttribute: (name: string) => attributes.get(name) ?? null,
+  } as unknown as HTMLElement;
+}
+
+describe("script modal focus trap", () => {
+  it("skips hidden and disabled controls in both Tab directions", () => {
+    const first = fakeControl();
+    const hidden = fakeControl();
+    const zeroRects = fakeControl({ rects: 0 });
+    const disabled = fakeControl({ disabled: true });
+    const last = fakeControl();
+
+    const candidates = [
+      { el: first, visibility: "visible" },
+      { el: hidden, visibility: "hidden" },
+      { el: zeroRects, visibility: "visible" },
+      { el: disabled, visibility: "visible" },
+      { el: last, visibility: "visible" },
+    ];
+    const focusable = candidates
+      .filter(({ el, visibility }) => isTrapFocusable(el, visibility))
+      .map(({ el }) => el);
+
+    assert.deepEqual(focusable, [first, last]);
+
+    // The browser's own tab order walks the filtered list, so the hidden and
+    // disabled controls between them are skipped in both directions.
+    const nextTabbable = (active: HTMLElement, shift: boolean) => {
+      const index = focusable.indexOf(active);
+      return focusable[index + (shift ? -1 : 1)];
+    };
+    assert.equal(nextTabbable(first, false), last);
+    assert.equal(nextTabbable(last, true), first);
+
+    // The trap itself does not block the key press in either direction: an
+    // edge is handled by nextFocusIndex, a middle position stays native.
+    assert.equal(nextFocusIndex(focusable.length, 0, false), null);
+    assert.equal(nextFocusIndex(focusable.length, 1, true), null);
+  });
+});
 
 describe("SimpleArch File-Driven Logic Test Suite", () => {
   it("keeps the package template category table in sync with category files", () => {
