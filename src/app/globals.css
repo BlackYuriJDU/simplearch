@@ -5,6 +5,10 @@
   --foreground: #ededed;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   background: #0a0a0a;
   color: #ededed;
@@ -29,3 +33,5 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #404040;
 }
+
+img, pre { max-width: 100%; }

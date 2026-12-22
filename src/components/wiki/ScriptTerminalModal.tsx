@@ -94,18 +94,18 @@ export const ScriptTerminalModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-3 md:p-6 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="script-modal-title"
         tabIndex={-1}
-        className="w-full max-w-4xl max-h-[92vh] bg-neutral-950 border border-neutral-800 rounded-lg flex flex-col shadow-2xl overflow-hidden font-mono focus:outline-none"
+        className="w-full max-w-4xl h-dvh sm:h-auto sm:max-h-[92dvh] bg-neutral-950 border border-neutral-800 rounded-none sm:rounded-lg flex flex-col shadow-2xl overflow-hidden font-mono focus:outline-none"
       >
         {/* Terminal Header Bar */}
-        <div className="p-3 border-b border-neutral-800 bg-neutral-900/70 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs text-neutral-300">
+        <div className="p-3 border-b border-neutral-800 bg-neutral-900/70 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 text-xs text-neutral-300 min-w-0 flex-wrap">
             <Terminal className="w-4 h-4 text-[#1793d1]" aria-hidden="true" />
             <h2 id="script-modal-title" className="font-semibold text-neutral-100">SimpleArch Orchestration Script</h2>
             <span className="text-neutral-500">•</span>
@@ -114,7 +114,7 @@ export const ScriptTerminalModal: React.FC = () => {
 
           <button
             onClick={closeTerminal}
-            className="text-neutral-400 hover:text-neutral-100 p-1 rounded hover:bg-neutral-850 cursor-pointer"
+            className="text-neutral-400 hover:text-neutral-100 min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1 rounded hover:bg-neutral-850 cursor-pointer shrink-0"
             title="Close [Esc]"
             aria-label="Close"
           >
@@ -123,7 +123,7 @@ export const ScriptTerminalModal: React.FC = () => {
         </div>
 
         {/* Modal Body */}
-        <div className="p-4 md:p-6 overflow-y-auto space-y-5">
+        <div className="p-3 sm:p-4 md:p-6 overflow-y-auto space-y-5 min-h-0">
           {/* 1-Liner TTY Command Box */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs text-neutral-400">
@@ -143,7 +143,7 @@ export const ScriptTerminalModal: React.FC = () => {
 
               <button
                 onClick={handleCopyCommand}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-mono flex items-center gap-1 transition-colors cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 min-h-11 sm:min-h-0 px-2.5 py-1.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-mono flex items-center gap-1 transition-colors cursor-pointer"
                 title="Copy command"
               >
                 {copiedCommand ? (
@@ -176,10 +176,10 @@ export const ScriptTerminalModal: React.FC = () => {
           <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-neutral-800 text-xs">
             <span className="text-neutral-400 text-xs">2. Raw Script Verification & Export:</span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 onClick={handleDownload}
-                className="px-3 py-1.5 rounded bg-neutral-900 hover:bg-neutral-850 text-neutral-200 border border-neutral-700 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="flex-1 sm:flex-none justify-center min-h-11 sm:min-h-0 px-3 py-1.5 rounded bg-neutral-900 hover:bg-neutral-850 text-neutral-200 border border-neutral-700 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 text-[#1793d1]" />
                 <span>Download .sh</span>
@@ -187,7 +187,7 @@ export const ScriptTerminalModal: React.FC = () => {
 
               <button
                 onClick={handleCopyScript}
-                className="px-3 py-1.5 rounded bg-neutral-900 hover:bg-neutral-850 text-neutral-200 border border-neutral-700 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="flex-1 sm:flex-none justify-center min-h-11 sm:min-h-0 px-3 py-1.5 rounded bg-neutral-900 hover:bg-neutral-850 text-neutral-200 border border-neutral-700 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 {copiedScript ? (
                   <>
@@ -205,7 +205,7 @@ export const ScriptTerminalModal: React.FC = () => {
           </div>
 
           {/* Script Code Viewer */}
-          <div className="rounded border border-neutral-800 bg-black/90 p-3 max-h-72 overflow-y-auto font-mono text-[11px] text-neutral-300 leading-relaxed select-text">
+          <div className="rounded border border-neutral-800 bg-black/90 p-3 max-h-72 overflow-auto font-mono text-[11px] text-neutral-300 leading-relaxed select-text">
             <pre className="whitespace-pre">{scriptResult.script}</pre>
           </div>
         </div>
@@ -214,7 +214,7 @@ export const ScriptTerminalModal: React.FC = () => {
         <div className="p-3 border-t border-neutral-800 bg-neutral-900/50 flex items-center justify-end">
           <button
             onClick={closeTerminal}
-            className="px-4 py-1.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs transition-colors cursor-pointer"
+            className="min-h-11 sm:min-h-0 px-4 py-1.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs transition-colors cursor-pointer"
           >
             Close
           </button>

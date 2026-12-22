@@ -556,3 +556,11 @@ Append dated entries here as verdicts change or triggers fire.
   None-preselected model in the config-variants section (kept above
   as history). Replace Existing Profile interaction recorded as an
   open question.
+- **2026-12-23** — Mobile responsive repair shipped at rubait's
+  direction (site was unusable on his phone): sidebar becomes
+  horizontal category chips under a two-row header with full-width
+  search, 44px tap targets, full-screen script modal, package-page
+  and guide header/progress fixes. Verified no horizontal overflow
+  at 320/360/390px and desktop unchanged in spirit. This is repair
+  of the current layout only; the Phase 3 three-column redesign and
+  its mobile collapse remain future work.

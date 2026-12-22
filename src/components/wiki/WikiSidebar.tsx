@@ -40,25 +40,25 @@ export const WikiSidebar: React.FC = () => {
   }, [phases, filteredActiveCategories]);
 
   return (
-    <aside className="w-64 md:w-72 border-r border-neutral-800 bg-neutral-950 flex flex-col shrink-0 overflow-y-auto font-mono text-xs select-none">
-      <div className="p-3 border-b border-neutral-800 text-neutral-400 font-semibold tracking-wider flex items-center justify-between text-[11px] uppercase">
+    <aside className="w-full md:w-72 border-b md:border-b-0 md:border-r border-neutral-800 bg-neutral-950 flex flex-col shrink-0 md:overflow-y-auto font-mono text-xs select-none">
+      <div className="px-3 py-2 md:p-3 border-b border-neutral-800 text-neutral-400 font-semibold tracking-wider flex items-center justify-between text-[11px] uppercase">
         <span>Contents</span>
         <span className="text-neutral-600 lowercase font-normal">
           {filteredActiveCategories.length} items
         </span>
       </div>
 
-      <div className="p-2 space-y-4">
+      <div className="p-2 flex gap-2 overflow-x-auto md:block md:space-y-4 md:overflow-visible">
         {groupedPhases.map(({ phase, categories }, phaseIndex) => (
-          <div key={phase.id} className="space-y-1">
+          <div key={phase.id} className="flex items-center gap-1 md:block md:space-y-1 shrink-0">
             {/* Phase Heading */}
-            <div className="px-2 py-1 text-[11px] text-neutral-400 font-semibold uppercase tracking-wider flex items-center gap-1.5">
+            <div className="hidden md:flex px-2 py-1 text-[11px] text-neutral-400 font-semibold uppercase tracking-wider items-center gap-1.5">
               <span className="text-neutral-600">{phaseIndex + 1}.</span>
               <span className="truncate">{phase.title}</span>
             </div>
 
             {/* Category Links */}
-            <div className="space-y-0.5">
+            <div className="flex gap-1 md:block md:space-y-0.5">
               {categories.map((cat) => {
                 const isCurrent = selectedCategory?.id === cat.id;
                 const selectedPkgIds = selections[cat.id] || [];
@@ -69,13 +69,13 @@ export const WikiSidebar: React.FC = () => {
                     key={cat.id}
                     onClick={() => setSelectedCategoryId(cat.id)}
                     className={clsx(
-                      "w-full text-left px-2.5 py-1.5 rounded flex items-center justify-between gap-2 transition-colors cursor-pointer group",
+                      "w-auto md:w-full whitespace-nowrap min-h-11 md:min-h-0 text-left px-3 md:px-2.5 py-2 md:py-1.5 rounded border border-neutral-800 md:border-0 flex items-center justify-between gap-2 transition-colors cursor-pointer group",
                       isCurrent
                         ? "bg-neutral-900 text-neutral-100 border-l-2 border-[#1793d1]"
                         : "text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/60"
                     )}
                   >
-                    <span className="truncate flex-1">{cat.name}</span>
+                    <span className="md:truncate md:flex-1">{cat.name}</span>
 
                     {/* Selection status indicator */}
                     {hasSelection ? (

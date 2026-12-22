@@ -69,7 +69,7 @@ export default async function PackagePage({
   };
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+    <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10 sm:px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
@@ -108,7 +108,7 @@ export default async function PackagePage({
           )}
         </div>
 
-        <h1 className="mt-3 font-mono text-3xl font-bold tracking-tight text-neutral-100">
+        <h1 className="mt-3 font-mono text-2xl sm:text-3xl font-bold tracking-tight text-neutral-100 break-words">
           {pkg.name}
         </h1>
         <p className="mt-3 max-w-3xl leading-relaxed text-neutral-300">
@@ -120,7 +120,7 @@ export default async function PackagePage({
               provider re-reads the ?c= config on mount. */}
           <a
             href={selectorPreselectPath(entry)}
-            className="rounded bg-[#1793d1] px-3 py-1.5 font-semibold text-black hover:bg-[#1f9fe0]"
+            className="inline-flex items-center min-h-11 sm:min-h-0 rounded bg-[#1793d1] px-3 py-1.5 font-semibold text-black hover:bg-[#1f9fe0]"
           >
             Open in selector with {pkg.name} selected
           </a>
@@ -156,7 +156,7 @@ export default async function PackagePage({
           <code className="font-mono text-neutral-200">{pkg.packageName}</code>{" "}
           from {pkg.source === "aur" ? "the AUR" : "the official repositories"}:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded border border-neutral-800 bg-neutral-900/60 p-3 font-mono text-sm text-neutral-200">
+        <pre className="mt-3 overflow-x-auto rounded border border-neutral-800 bg-neutral-900/60 p-3 font-mono text-xs sm:text-sm text-neutral-200">
           {installCommand(pkg)}
         </pre>
         {pkg.source === "aur" && (

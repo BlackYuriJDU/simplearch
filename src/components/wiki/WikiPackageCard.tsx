@@ -52,7 +52,7 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
             onToggle();
           }}
           className={clsx(
-            "w-4 h-4 mt-0.5 rounded flex items-center justify-center shrink-0 border transition-colors cursor-pointer focus:outline-none",
+            "relative w-5 h-5 sm:w-4 sm:h-4 mt-0.5 rounded flex items-center justify-center shrink-0 border transition-colors cursor-pointer focus:outline-none after:content-[''] after:absolute after:-inset-3 sm:after:-inset-1",
             selectionType === "single" ? "rounded-full" : "rounded",
             isSelected
               ? "border-[#1793d1] bg-[#1793d1] text-black"
@@ -104,7 +104,7 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
               <a
                 href={`/packages/${packageSlug}/`}
                 onClick={(e) => e.stopPropagation()}
-                className="hover:text-[#1793d1] flex items-center gap-0.5"
+                className="hover:text-[#1793d1] inline-flex items-center gap-0.5 min-h-11 sm:min-h-0 px-1.5 sm:px-0"
                 title={`More about ${packageItem.name}`}
                 aria-label={`More about ${packageItem.name}`}
               >
@@ -117,7 +117,7 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
                   href={packageItem.websiteUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-neutral-300 flex items-center gap-0.5"
+                  className="hover:text-neutral-300 inline-flex items-center gap-0.5 min-h-11 sm:min-h-0 px-1.5 sm:px-0"
                   title="Official Website"
                 >
                   <span>site</span>
@@ -129,7 +129,7 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
                   href={packageItem.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-neutral-300 flex items-center gap-0.5"
+                  className="hover:text-neutral-300 inline-flex items-center gap-0.5 min-h-11 sm:min-h-0 px-1.5 sm:px-0"
                   title="GitHub Repository"
                 >
                   <span>src</span>
@@ -140,7 +140,7 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
           </div>
 
           {/* Description */}
-          <p className="text-xs text-neutral-400 leading-relaxed">
+          <p className="text-[13px] sm:text-xs text-neutral-400 leading-relaxed">
             {packageItem.description}
           </p>
 
@@ -168,13 +168,13 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
               {packageItem.services && packageItem.services.length > 0 && (
                 <span className="flex items-center gap-1 text-neutral-400" title="Systemd service enabled automatically">
                   <Server className="w-3 h-3 text-neutral-500" />
-                  <span>{packageItem.services.join(", ")}</span>
+                  <span className="break-all">{packageItem.services.join(", ")}</span>
                 </span>
               )}
               {packageItem.targetConfigPath && (
                 <span className="flex items-center gap-1 text-neutral-500" title="Config target location">
                   <Settings className="w-3 h-3 text-neutral-600" />
-                  <span>{packageItem.targetConfigPath}</span>
+                  <span className="break-all">{packageItem.targetConfigPath}</span>
                 </span>
               )}
             </div>
@@ -186,7 +186,7 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
                   e.stopPropagation();
                   setShowScreenshot((prev) => !prev);
                 }}
-                className="text-[11px] text-[#1793d1] hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-[11px] text-[#1793d1] hover:underline flex items-center gap-1 cursor-pointer min-h-11 sm:min-h-0 px-1"
               >
                 <ImageIcon className="w-3 h-3" />
                 <span>{showScreenshot ? "Hide Preview" : "View Preview"}</span>
