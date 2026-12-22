@@ -48,3 +48,6 @@ next-env.d.ts
 
 # content repo checkout in CI (simplearch-content)
 /content/
+
+# generated catalog (compiled from simplearch-content at build time)
+/src/data/catalog.json

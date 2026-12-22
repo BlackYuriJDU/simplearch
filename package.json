@@ -8,6 +8,7 @@
     "prebuild": "node scripts/compile-catalog.mjs",
     "build": "next build",
     "start": "next start",
+    "pretest": "node scripts/compile-catalog.mjs",
     "test": "tsx --test tests/logic.test.ts",
     "lint": "eslint",
     "postbuild": "node scripts/copy-guide.mjs"

@@ -7,7 +7,6 @@
 - [ ] `npm test` passes
 - [ ] `npm run build` passes
 - [ ] `npm run lint` introduces no new errors (pre-existing failures: #9)
-- [ ] Catalog change only: regenerated `src/data/catalog.json` is committed (`node scripts/compile-catalog.mjs`)
 - [ ] UI change only: screenshot attached and checked in a real browser, including keyboard-only use for interactive elements
 - [ ] Script-generation / Functions change only: generated-script excerpt or test output pasted below
 

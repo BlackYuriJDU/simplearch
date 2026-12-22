@@ -47,7 +47,7 @@ All scripts are defined in `package.json`:
 ## The catalog is file-driven — and lives in simplearch-content
 
 - One JSON file per category in [`categories/`](https://github.com/snowfox-rubait/simplearch-content/tree/main/categories) in the content repo (42 files, `NN-<id>.json`). Package shape is `PackageItem` in `src/types/catalog.ts`; category shape is `Category` in the same file. **Edit catalog content there, not here.**
-- `scripts/compile-catalog.mjs` compiles them into `src/data/catalog.json`, which is **committed deliberately** so a fresh clone works with no build step. CI recompiles against `simplearch-content@main` and fails on drift (ignoring the `generatedAt` timestamp), so after a content change that alters the catalog, run `node scripts/compile-catalog.mjs` here and commit the regenerated `src/data/catalog.json`.
+- `scripts/compile-catalog.mjs` compiles them into `src/data/catalog.json`, which is **generated and gitignored** (the `predev` / `prebuild` / `pretest` npm hooks run the compiler; bare `npx next build` or `wrangler pages dev` need `node scripts/compile-catalog.mjs` first). A catalog change in the content repo needs no matching commit here.
 - Invalid category files are warned about and skipped by the compiler, so check its output: it prints how many categories it discovered and compiled.
 - Submitting a new package for the catalog? See [`package-template/`](https://github.com/snowfox-rubait/simplearch-content/blob/main/package-template/README.md) in the content repo: its `metadata.json` is a single `PackageItem` you paste into the target `categories/*.json` file, and its README lists every category file and field.
 
@@ -64,12 +64,12 @@ Match the existing code; there is no formatter config beyond ESLint:
 ## Pull requests
 
 1. Branch from `main`, keep the PR to one logical change, and link the issue it addresses (`Fixes #N`) if there is one.
-2. Before opening: `npm test` passes, `npm run build` passes, and — if content changed the catalog — the regenerated `src/data/catalog.json` is committed. Run `npm run lint` and don't introduce new errors (pre-existing failures are tracked in issue #9).
+2. Before opening: `npm test` passes, `npm run build` passes. Run `npm run lint` and don't introduce new errors (pre-existing failures are tracked in issue #9).
 3. UI changes: include a screenshot (before/after if it's a visual change) and describe how you verified it in a real browser, including keyboard-only use for interactive elements.
 4. Script-generation or Functions changes: paste the relevant generated-script excerpt or test output in the PR so reviewers can see exactly what will run on a user's machine.
 5. Fill in the PR template checklist honestly; note anything you could not verify.
 
-CI ([`.github/workflows/catalog-and-tests.yml`](.github/workflows/catalog-and-tests.yml)) runs the catalog drift check and `npm test` on every PR. Merging to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which builds and deploys to Cloudflare Pages ([simplearch.live](https://simplearch.live)) — so `main` is production; PRs should be merge-ready, not work-in-progress dumps (use a draft PR for those).
+CI ([`.github/workflows/catalog-and-tests.yml`](.github/workflows/catalog-and-tests.yml)) compiles the catalog from simplearch-content, then runs lint and `npm test` on every PR. Merging to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which builds and deploys to Cloudflare Pages ([simplearch.live](https://simplearch.live)) — so `main` is production; PRs should be merge-ready, not work-in-progress dumps (use a draft PR for those).
 
 ## Reporting bugs / requesting features
 

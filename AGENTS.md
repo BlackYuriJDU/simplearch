@@ -124,7 +124,7 @@ simplearch/   (content: categories/, guides/, package-template/ live in
 ├── tests/logic.test.ts                # Unit tests (catalog compile, pruning, script engine)
 └── src/                               # Layer 2: Next.js Interactive Selector
     ├── types/catalog.ts               # TypeScript schemas (Manifest, PackageItem, Media)
-    ├── data/catalog.json              # Compiled catalog (committed deliberately; CI checks drift)
+    ├── data/catalog.json              # Compiled catalog (generated, gitignored; compiled from simplearch-content)
     ├── context/CatalogContext.tsx     # State management, presets, manifest, edge upload
     ├── lib/catalogLoader.ts           # Catalog access, dependency gating, selection pruning
     ├── lib/scriptEngine.ts            # POSIX shell script generation engine

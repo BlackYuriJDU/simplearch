@@ -4,7 +4,7 @@
 
 **Live site: [simplearch.live](https://simplearch.live)** · Pre-install guide: [simplearch.live/guides/simplearch-guide](https://simplearch.live/guides/simplearch-guide/index.html)
 
-[![Catalog drift check and tests](https://github.com/snowfox-rubait/simplearch/actions/workflows/catalog-and-tests.yml/badge.svg)](https://github.com/snowfox-rubait/simplearch/actions/workflows/catalog-and-tests.yml)
+[![Catalog compile and tests](https://github.com/snowfox-rubait/simplearch/actions/workflows/catalog-and-tests.yml/badge.svg)](https://github.com/snowfox-rubait/simplearch/actions/workflows/catalog-and-tests.yml)
 [![Deploy to Cloudflare Pages](https://github.com/snowfox-rubait/simplearch/actions/workflows/deploy.yml/badge.svg)](https://github.com/snowfox-rubait/simplearch/actions/workflows/deploy.yml)
 
 ![SimpleArch post-install selector](docs/screenshots/selector.png)
@@ -124,11 +124,11 @@ npm run build   # production static export to out/ (also copies the guide in)
 
 To preview the standalone Pre-Install Guide site, open `../simplearch-content/guides/simplearch-guide/index.html` in any web browser. (Content path override: `SIMPLEARCH_CONTENT_DIR`.)
 
-`src/data/catalog.json` is generated from the content repo's `categories/*.json` by `scripts/compile-catalog.mjs` (run automatically on `npm run dev` / `npm run build`) and is committed deliberately, so a fresh clone works with no build step. CI recompiles it against `simplearch-content@main` and fails if the committed copy has drifted (ignoring the `generatedAt` timestamp) — so a content change that alters the catalog also needs the regenerated `catalog.json` committed here.
+`src/data/catalog.json` is generated from the content repo's `categories/*.json` by `scripts/compile-catalog.mjs` (run automatically via the `predev` / `prebuild` / `pretest` npm hooks) and is gitignored — the content repo is the single source of truth, so a catalog change there needs no matching commit here. Bare `npx next build` or `wrangler pages dev` skip the npm hooks, so run `node scripts/compile-catalog.mjs` first in that case.
 
 ### CI and deployment
 
-- **CI** ([`.github/workflows/catalog-and-tests.yml`](.github/workflows/catalog-and-tests.yml)): on every PR and push to `main` — catalog drift check plus `npm test`.
+- **CI** ([`.github/workflows/catalog-and-tests.yml`](.github/workflows/catalog-and-tests.yml)): on every PR and push to `main` — catalog compile plus lint and `npm test`.
 - **Deploy** ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)): on push to `main`, manual dispatch, or a `content-updated` dispatch from simplearch-content — `npm run build`, then `wrangler pages deploy` to the Cloudflare Pages project `simplearch`, serving [simplearch.live](https://simplearch.live). The Pages project is Direct Upload (no git integration), so deploys run from CI; it needs the `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` repo secrets and skips with a warning without them.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contributor workflow.
