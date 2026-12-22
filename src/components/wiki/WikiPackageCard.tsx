@@ -2,11 +2,13 @@
 
 import React, { useState } from "react";
 import { PackageItem, SelectionType } from "@/types/catalog";
-import { Check, ExternalLink, Image as ImageIcon, Server, Settings } from "lucide-react";
+import { Check, ExternalLink, Image as ImageIcon, Server, Settings, Info } from "lucide-react";
 import clsx from "clsx";
 
 interface WikiPackageCardProps {
   packageItem: PackageItem;
+  /** Slug of the package's detail page; defaults to the package id. */
+  packageSlug?: string;
   selectionType: SelectionType;
   isSelected: boolean;
   onToggle: () => void;
@@ -14,6 +16,7 @@ interface WikiPackageCardProps {
 
 export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
   packageItem,
+  packageSlug,
   selectionType,
   isSelected,
   onToggle
@@ -94,6 +97,17 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
 
             {/* External Links */}
             <div className="flex items-center gap-2 text-xs font-mono text-neutral-500" onClick={(e) => e.stopPropagation()}>
+              {/* Details page: inspecting must never toggle selection. */}
+              <a
+                href={`/packages/${packageSlug ?? packageItem.id}/`}
+                onClick={(e) => e.stopPropagation()}
+                className="hover:text-[#1793d1] flex items-center gap-0.5"
+                title={`More about ${packageItem.name}`}
+                aria-label={`More about ${packageItem.name}`}
+              >
+                <Info className="w-3.5 h-3.5" />
+                <span>details</span>
+              </a>
               {packageItem.websiteUrl && (
                 <a
                   href={packageItem.websiteUrl}

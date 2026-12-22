@@ -1,20 +1,100 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { useCatalog } from "@/context/CatalogContext";
 import { WikiPackageCard } from "@/components/wiki/WikiPackageCard";
-import { ChevronLeft, ChevronRight, RotateCcw, CheckCheck, Info } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw, CheckCheck, Info, SearchX } from "lucide-react";
+import { searchCatalog, countSearchResults } from "@/lib/search";
+import { derivePackagePages } from "@/lib/packagePages";
 
 export const WikiCategoryView: React.FC = () => {
   const {
+    categories,
     selectedCategory,
     activeCategories,
     setSelectedCategoryId,
     selections,
     togglePackage,
     clearCategory,
-    isPackageSelected
+    isPackageSelected,
+    searchQuery,
+    setSearchQuery
   } = useCatalog();
+
+  const slugByCategoryPackage = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const entry of derivePackagePages(categories)) {
+      map.set(`${entry.category.id}:${entry.pkg.id}`, entry.slug);
+    }
+    return map;
+  }, [categories]);
+
+  // Search view: matches across ALL categories (including ones hidden
+  // by dependsOn gating, marked inactive below). Selections are never
+  // touched by searching; toggling a result uses the normal logic and
+  // takes effect if/when its category becomes active.
+  if (searchQuery.trim()) {
+    const groups = searchCatalog(categories, searchQuery);
+    const total = countSearchResults(groups);
+    const activeIds = new Set(activeCategories.map((c) => c.id));
+    return (
+      <div className="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 max-w-4xl">
+        <div className="space-y-2 border-b border-neutral-800 pb-4">
+          <h2 className="text-xl md:text-2xl font-bold text-neutral-100 font-mono tracking-tight">
+            Search results
+          </h2>
+          <p className="text-xs text-neutral-400 font-mono" aria-live="polite">
+            {total} {total === 1 ? "package" : "packages"} matching &quot;
+            {searchQuery}&quot; in {groups.length}{" "}
+            {groups.length === 1 ? "category" : "categories"}.{" "}
+            <button
+              onClick={() => setSearchQuery("")}
+              className="text-[#1793d1] hover:underline cursor-pointer"
+            >
+              Clear search
+            </button>
+          </p>
+        </div>
+
+        {total === 0 && (
+          <div className="p-8 border border-neutral-800 border-dashed rounded text-center text-xs font-mono text-neutral-500 space-y-2">
+            <SearchX className="w-5 h-5 mx-auto text-neutral-600" />
+            <p>No packages match &quot;{searchQuery}&quot;.</p>
+            <p>Try a package name, a tag like &quot;wayland&quot;, or a category.</p>
+          </div>
+        )}
+
+        {groups.map(({ category, packages }) => (
+          <section key={category.id} className="space-y-3">
+            <h3 className="font-mono text-sm font-semibold text-neutral-200 flex items-center gap-2 flex-wrap">
+              {category.name}
+              <span className="text-[11px] font-normal text-neutral-500">
+                {category.phase.title}
+              </span>
+              {!activeIds.has(category.id) && (
+                <span
+                  className="text-[10px] uppercase px-1.5 py-0.5 rounded border border-amber-900/60 bg-amber-950/40 text-amber-400"
+                  title="This category is hidden by your current choices; selections here apply if it becomes active"
+                >
+                  currently inactive
+                </span>
+              )}
+            </h3>
+            {packages.map((pkg) => (
+              <WikiPackageCard
+                key={pkg.id}
+                packageItem={pkg}
+                packageSlug={slugByCategoryPackage.get(`${category.id}:${pkg.id}`)}
+                selectionType={category.selectionType}
+                isSelected={isPackageSelected(category.id, pkg.id)}
+                onToggle={() => togglePackage(category.id, pkg.id)}
+              />
+            ))}
+          </section>
+        ))}
+      </div>
+    );
+  }
 
   if (!selectedCategory) {
     return (
@@ -117,6 +197,7 @@ export const WikiCategoryView: React.FC = () => {
           <WikiPackageCard
             key={pkg.id}
             packageItem={pkg}
+            packageSlug={slugByCategoryPackage.get(`${selectedCategory.id}:${pkg.id}`)}
             selectionType={selectedCategory.selectionType}
             isSelected={isPackageSelected(selectedCategory.id, pkg.id)}
             onToggle={() => togglePackage(selectedCategory.id, pkg.id)}

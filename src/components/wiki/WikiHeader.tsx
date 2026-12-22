@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useCatalog } from "@/context/CatalogContext";
-import { Terminal, BookOpen, RotateCcw, Search, Sparkles } from "lucide-react";
+import { Terminal, BookOpen, RotateCcw, Search, Sparkles, Link2, Check } from "lucide-react";
 
 export const WikiHeader: React.FC = () => {
   const {
@@ -11,8 +11,17 @@ export const WikiHeader: React.FC = () => {
     setSearchQuery,
     loadPreset,
     openTerminal,
-    activeCategories
+    activeCategories,
+    copyConfigLink
   } = useCatalog();
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyLink = async () => {
+    if (await copyConfigLink()) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   return (
     <header className="border-b border-neutral-800 bg-neutral-950/90 backdrop-blur sticky top-0 z-30">
@@ -38,6 +47,9 @@ export const WikiHeader: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setSearchQuery("");
+            }}
             placeholder="Search packages, tools, categories... (e.g. hyprland, pipewire)"
             aria-label="Search packages, tools and categories"
             className="w-full bg-neutral-900 border border-neutral-800 rounded px-2.5 pl-8 py-1 text-xs text-neutral-200 placeholder-neutral-500 focus:outline-none focus:border-[#1793d1] font-mono"
@@ -74,6 +86,21 @@ export const WikiHeader: React.FC = () => {
               <span>Reset</span>
             </button>
           </div>
+
+          {/* Copy shareable config link */}
+          <button
+            onClick={handleCopyLink}
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono text-neutral-400 hover:text-neutral-200 border border-neutral-800 rounded hover:border-neutral-700 transition-colors cursor-pointer"
+            title="Copy a link that restores this exact selection"
+            aria-live="polite"
+          >
+            {copied ? (
+              <Check className="w-3.5 h-3.5 text-emerald-500" />
+            ) : (
+              <Link2 className="w-3.5 h-3.5 text-[#1793d1]" />
+            )}
+            <span>{copied ? "Copied" : "Copy link"}</span>
+          </button>
 
           {/* Pre-Install Guide link */}
           <a

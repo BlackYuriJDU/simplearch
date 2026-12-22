@@ -224,7 +224,7 @@ seamless loop). Default remains embed-only until rubait decides.
 Each phase ships and is measurable before the next; promotion is by
 evidence, not enthusiasm.
 
-- [ ] **Phase 1 — now.** Package pages generated from existing catalog
+- [x] **Phase 1 — now.** Package pages generated from existing catalog
   data + sitemap entries + structured data; search across the catalog;
   **shareable configuration URLs** (selections encoded in the link — the
   most viral feature a config builder can have, absent from all three
@@ -248,6 +248,11 @@ evidence, not enthusiasm.
   the same software may arrive via pacman, AUR, or a category bundle.
   One canonical `/packages/<id>/` per what — app or entry? Slug collision
   and multi-source rules needed before 137 URLs bake in an answer.
+  *Resolved for Phase 1 (2026-12-23):* one page per catalog entry, slug =
+  package ID (globally unique in the current catalog, test-enforced);
+  if an ID ever appears in two categories, all entries sharing it are
+  disambiguated as `<category-id>--<package-id>`. A canonical-app model
+  remains future work if multi-source duplicates become real.
 - **Mobile layout form** for the three-column redesign (drill-down vs
   bottom-sheet inspector vs tabs).
 - **Short-loop video exception** (animated WebP/WebM on R2 vs embed-only
@@ -263,3 +268,15 @@ Append dated entries here as verdicts change or triggers fire.
 
 - **2026-12-23** — Document created from the three-proposal review above.
   No phase started; Phase 1 awaiting rubait's go.
+- **2026-12-23** — Rubait approved Phase 1; implemented: 137 static
+  package pages at `/packages/<id>/` (existing fields only, sitemap +
+  structured data, details link on selector cards that never toggles
+  selection), catalog search across all categories including
+  dependsOn-hidden ones (marked inactive; selections untouched), and
+  shareable config URLs `?c=v1.<package-id>,...` (exact encoding,
+  unknown IDs ignored, URL kept in sync via replaceState, Copy link
+  button; package pages link back with the package preselected into
+  the recommended defaults). The optional `details.json` overlay
+  schema was deferred — no content exists for it yet; it lands when a
+  contributor supplies detail data. Phase 2 trigger unchanged: package
+  pages getting impressions/clicks in Search Console.

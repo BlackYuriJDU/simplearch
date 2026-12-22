@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import { useCatalog } from "@/context/CatalogContext";
 import { Check } from "lucide-react";
 import clsx from "clsx";
+import { searchCatalog } from "@/lib/search";
 
 export const WikiSidebar: React.FC = () => {
   const {
@@ -18,17 +19,7 @@ export const WikiSidebar: React.FC = () => {
   // Filter categories by search query if present
   const filteredActiveCategories = useMemo(() => {
     if (!searchQuery.trim()) return activeCategories;
-    const q = searchQuery.toLowerCase();
-    return activeCategories.filter((cat) => {
-      const matchCat = cat.name.toLowerCase().includes(q) || cat.id.toLowerCase().includes(q);
-      const matchPkg = cat.packages.some(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.packageName.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q)
-      );
-      return matchCat || matchPkg;
-    });
+    return searchCatalog(activeCategories, searchQuery).map((g) => g.category);
   }, [activeCategories, searchQuery]);
 
   // Group filtered categories by phase

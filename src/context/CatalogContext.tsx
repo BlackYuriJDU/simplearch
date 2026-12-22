@@ -10,6 +10,11 @@ import {
   getCategoryById
 } from "@/lib/catalogLoader";
 import { generateInstallScript } from "@/lib/scriptEngine";
+import {
+  CONFIG_PARAM,
+  decodeSelections,
+  encodeSelections,
+} from "@/lib/configUrl";
 import { Category, PackageItem, Phase, SelectionManifest } from "@/types/catalog";
 
 interface ScriptGenerationResult {
@@ -43,6 +48,7 @@ interface CatalogContextType {
   closeTerminal: () => void;
   generateScript: () => Promise<void>;
   isPackageSelected: (categoryId: string, packageId: string) => boolean;
+  copyConfigLink: () => Promise<boolean>;
 }
 
 const STORAGE_KEY = "simplearch_selections_v2";
@@ -72,14 +78,25 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   // selections can only be applied in an effect after mount.
   useEffect(() => {
     try {
+      // A shareable config URL (?c=v1....) wins over saved selections:
+      // whoever opened the link asked for exactly that configuration.
+      const fromUrl = decodeSelections(
+        new URLSearchParams(window.location.search).get(CONFIG_PARAM),
+        categories
+      );
+      if (fromUrl) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- post-hydration URL restore, see above
+        setSelections(fromUrl);
+        setIsHydrated(true);
+        return;
+      }
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === "object") {
           // Prune any deleted categories/packages automatically
           const cleaned = pruneInvalidSelections(parsed, categories);
-          // eslint-disable-next-line react-hooks/set-state-in-effect -- post-hydration localStorage restore, see above
-          setSelections(cleaned);
+          setSelections(cleaned); // covered by the disable above (one report per effect)
         }
       }
     } catch {
@@ -97,6 +114,24 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage write errors
     }
   }, [selections, isHydrated]);
+
+  // Keep the URL in sync with selections (replaceState: no history
+  // spam) so the address bar is always a shareable config link.
+  useEffect(() => {
+    if (!isHydrated) return;
+    const encoded = encodeSelections(selections, categories);
+    const url = `${window.location.pathname}?${CONFIG_PARAM}=${encoded}${window.location.hash}`;
+    window.history.replaceState(null, "", url);
+  }, [selections, isHydrated, categories]);
+
+  const copyConfigLink = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
 
   // Compute active categories with dependency gating
   const activeCategories = useMemo(() => {
@@ -291,7 +326,8 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         openTerminal,
         closeTerminal,
         generateScript,
-        isPackageSelected
+        isPackageSelected,
+        copyConfigLink
       }}
     >
       {children}

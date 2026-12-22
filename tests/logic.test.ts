@@ -516,3 +516,167 @@ it("keeps the package template in sync with the PackageItem schema", () => {
     assert.equal(nextFocusIndex(0, -1, false), null);
   });
 });
+
+import { encodeSelections, decodeSelections, configUrlPath } from "../src/lib/configUrl";
+import { searchCatalog, countSearchResults } from "../src/lib/search";
+import {
+  derivePackagePages,
+  installCommand,
+  selectorPreselectPath,
+} from "../src/lib/packagePages";
+import { getRecommendedSelections } from "../src/lib/catalogLoader";
+import type { Category } from "../src/types/catalog";
+
+describe("shareable config URLs", () => {
+  const categories = getAllCategories();
+
+  it("round-trips the recommended selections exactly", () => {
+    const selections = getRecommendedSelections(categories);
+    const encoded = encodeSelections(selections, categories);
+    assert.ok(encoded.startsWith("v1."));
+    assert.deepEqual(decodeSelections(encoded, categories), selections);
+  });
+
+  it("round-trips an empty selection", () => {
+    assert.equal(encodeSelections({}, categories), "v1.");
+    assert.deepEqual(decodeSelections("v1.", categories), {});
+  });
+
+  it("is deterministic regardless of selection insertion order", () => {
+    const a = { "gpu-driver": ["gpu-intel"], "installation-mode": ["mode-2-minimal-recommended"] };
+    const b = { "installation-mode": ["mode-2-minimal-recommended"], "gpu-driver": ["gpu-intel"] };
+    assert.equal(encodeSelections(a, categories), encodeSelections(b, categories));
+  });
+
+  it("ignores unknown ids and collapses duplicates", () => {
+    const decoded = decodeSelections("v1.gpu-intel,no-such-pkg,gpu-intel", categories);
+    assert.deepEqual(decoded, { "gpu-driver": ["gpu-intel"] });
+  });
+
+  it("last id wins within a single-selection category", () => {
+    const decoded = decodeSelections("v1.gpu-intel,gpu-amd", categories);
+    assert.deepEqual(decoded, { "gpu-driver": ["gpu-amd"] });
+  });
+
+  it("rejects missing or unversioned input", () => {
+    assert.equal(decodeSelections(null, categories), null);
+    assert.equal(decodeSelections("", categories), null);
+    assert.equal(decodeSelections("gpu-intel", categories), null);
+    assert.equal(decodeSelections("v2.gpu-intel", categories), null);
+  });
+
+  it("builds a root path carrying the config", () => {
+    const path = configUrlPath({ "gpu-driver": ["gpu-intel"] }, categories);
+    assert.equal(path, "/?c=v1.gpu-intel");
+  });
+});
+
+describe("catalog search", () => {
+  const categories = getAllCategories();
+
+  it("finds packages by name across categories", () => {
+    const groups = searchCatalog(categories, "hyprland");
+    assert.ok(countSearchResults(groups) >= 1);
+    assert.ok(
+      groups.some((g) => g.packages.some((p) => p.id === "hyprland"))
+    );
+  });
+
+  it("matches tags and package names", () => {
+    const byTag = searchCatalog(categories, "wayland");
+    assert.ok(countSearchResults(byTag) > 1);
+    const byPkg = searchCatalog(categories, "plasma-meta");
+    assert.ok(
+      byPkg.some((g) => g.packages.some((p) => p.packageName === "plasma-meta"))
+    );
+  });
+
+  it("requires every token to match (AND semantics)", () => {
+    const both = searchCatalog(categories, "kde plasma");
+    assert.ok(
+      both.some((g) => g.packages.some((p) => p.id === "de-plasma"))
+    );
+    const impossible = searchCatalog(categories, "hyprland zzz-no-match");
+    assert.equal(countSearchResults(impossible), 0);
+  });
+
+  it("searches categories hidden by dependsOn gating too", () => {
+    // status-bar depends on a hand-assembled desktop; search must still
+    // find waybar so users can discover it.
+    const groups = searchCatalog(categories, "waybar");
+    assert.ok(groups.some((g) => g.category.id === "status-bar"));
+  });
+
+  it("returns nothing for an empty query", () => {
+    assert.deepEqual(searchCatalog(categories, "  "), []);
+  });
+});
+
+describe("package pages derivation", () => {
+  const categories = getAllCategories();
+  const entries = derivePackagePages(categories);
+  const totalPackages = categories.reduce((n, c) => n + c.packages.length, 0);
+
+  it("derives exactly one page per catalog package", () => {
+    assert.equal(entries.length, totalPackages);
+  });
+
+  it("produces unique slugs", () => {
+    const slugs = new Set(entries.map((e) => e.slug));
+    assert.equal(slugs.size, entries.length);
+  });
+
+  it("uses the package id as slug while ids are globally unique", () => {
+    assert.ok(entries.every((e) => e.slug === e.pkg.id));
+  });
+
+  it("disambiguates duplicate ids deterministically by category", () => {
+    const fake = (catId: string): Category => ({
+      id: catId,
+      name: catId,
+      shortDesc: "",
+      phase: { id: "p", title: "P", order: 1 },
+      order: 1,
+      selectionType: "multi",
+      optional: true,
+      packages: [
+        {
+          id: "same",
+          name: "Same",
+          packageName: "same",
+          source: "repo",
+          description: "",
+        },
+      ],
+    });
+    const dup = derivePackagePages([fake("cat-a"), fake("cat-b")]);
+    assert.deepEqual(
+      dup.map((e) => e.slug),
+      ["cat-a--same", "cat-b--same"]
+    );
+  });
+
+  it("related packages are same-category others", () => {
+    for (const entry of entries) {
+      assert.ok(entry.related.every((p) => p.id !== entry.pkg.id));
+      assert.equal(entry.related.length, entry.category.packages.length - 1);
+    }
+  });
+
+  it("install command matches the package source", () => {
+    const repo = entries.find((e) => e.pkg.source === "repo")!;
+    const aur = entries.find((e) => e.pkg.source === "aur")!;
+    assert.equal(installCommand(repo.pkg), `sudo pacman -S ${repo.pkg.packageName}`);
+    assert.equal(installCommand(aur.pkg), `paru -S ${aur.pkg.packageName}`);
+  });
+
+  it("preselect link decodes to defaults with the package selected", () => {
+    const entry = entries.find((e) => e.pkg.id === "hyprland")!;
+    const path = selectorPreselectPath(entry, categories);
+    const encoded = new URLSearchParams(path.split("?")[1]).get("c");
+    const decoded = decodeSelections(encoded, categories)!;
+    assert.deepEqual(decoded[entry.category.id], ["hyprland"]);
+    // Still a full configuration, not a lone package.
+    assert.ok(Object.keys(decoded).length > 5);
+  });
+});
