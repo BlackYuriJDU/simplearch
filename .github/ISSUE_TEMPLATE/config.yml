@@ -7,5 +7,5 @@ contact_links:
     url: https://github.com/snowfox-rubait/simplearch-content/issues
     about: New packages, category changes, and guide text/screenshots live in the simplearch-content repo.
   - name: Pre-install guide
-    url: https://simplearch.live/guides/simplearch-guide/index.html
+    url: https://simplearch.live/guides/simplearch-guide/
     about: The archinstall walkthrough; check here first for install-step questions.

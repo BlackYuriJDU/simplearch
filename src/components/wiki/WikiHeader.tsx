@@ -77,7 +77,7 @@ export const WikiHeader: React.FC = () => {
 
           {/* Pre-Install Guide link */}
           <a
-            href="/guides/simplearch-guide/index.html"
+            href="/guides/simplearch-guide/"
             target="_blank"
             rel="noopener noreferrer"
             className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono text-neutral-400 hover:text-neutral-200 border border-neutral-800 rounded hover:border-neutral-700 transition-colors"
