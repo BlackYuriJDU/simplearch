@@ -233,10 +233,14 @@ evidence, not enthusiasm.
   in Search Console): automated CI verification — AUR/repo package
   existence, link liveness, failures become issues; static contribution
   form → prefilled GitHub issue.
+- [ ] **Config-variants pilot** (may precede Phase 3): Hyprland /
+  Waybar / Kitty, one curated variant each plus None, manifest +
+  validator + script path proven, backup/rollback prerequisite landed;
+  package pages display variants. See config-variants section below.
 - [ ] **Phase 3 — when desktop usage is proven** (analytics: desktop-
   dominant, long selector sessions): three-column redesign with
   focus/selection separation and defined mobile collapse; inspector
-  reusing page components.
+  reusing page components, including the config-variant toggle.
 - [ ] **Phase 4 — when volume triggers fire** (see partial accept):
   GitHub-OAuth submission form + GitHub App PR creation; D1 metadata-only.
   R2 media migration runs on its own independent trigger (above), in
@@ -368,6 +372,102 @@ delete almost every part of the catalogue, including its structure.
 
 ---
 
+## 2026-12-23 — Config variants (rubait proposal, reviewed)
+
+### The proposal, as presented
+
+Default configs for each package should also be contributed content.
+Possibly a dedicated configs repo holding default configs, specific
+ricing configs, and ricing combo configs. In the three-column layout,
+the right-hand inspector column contains everything about the focused
+package and should also carry the toggle for which config to choose:
+default is default, and other configs appear (when available) with
+their screenshots.
+
+### Verdict: conditional accept
+
+Config variants in the inspector are the strongest idea in the ricing
+direction — they turn screenshots from decoration into a choice with
+consequences. Accepted with the model below; three corrections to the
+proposal as stated (terminology, repo placement, and a hard
+prerequisite).
+
+**Terminology — three distinct options, never conflated:**
+
+- **None (upstream default)** — no config file installed; the app
+  generates its own. This is what "default" means upstream.
+- **SimpleArch default** — a curated sensible config maintained by the
+  project.
+- **Community variants** — contributed ricing configs.
+
+None is preselected unless a combo or mode implies otherwise. Users
+who want untouched upstream must never silently receive an opinionated
+config.
+
+**Location — content repo first, dedicated repo on trigger.**
+Variants live at `simplearch-content/configs/<package-id>/<variant>/`
+initially. A dedicated configs repo is deferred until clone size or
+contributor permissions actually hurt — the same trigger logic as the
+R2 media migration. A third repo now would mean a third contribution
+path, cross-repo ID references, another dispatch/deploy chain, and
+version skew between catalog and configs. Each variant carries a
+manifest: author, license, screenshot, tested-with version/date,
+dependencies, and the target file mapping. Variant screenshots follow
+the media decision above (in-repo until the R2 trigger fires).
+
+**Combos reference, never copy.** A ricing combo spanning several
+packages (e.g. Hyprland + Waybar + Kitty) is a profile manifest naming
+package → variant, plus optional combo-only glue files. It must not
+duplicate the individual variants' files, or it drifts from them within
+one upstream release. Selecting a combo sets the per-package toggles;
+changing one toggle afterwards makes the selection "custom" — the
+standard preset pattern.
+
+**Security — configs are executable content.** A Hyprland config runs
+commands, a shell config is code, a Waybar config launches scripts.
+Contributed configs merged into generated install scripts are the same
+supply-chain surface as packages, with harder review and a habit of
+containing absolute paths, usernames, and occasionally forgotten
+secrets. Hard rules:
+
+- Declarative file mapping only; no `install.sh` (or any executable
+  hook) in a config contribution.
+- Target paths allowlisted under `~/.config`.
+- CI scanning for secrets, absolute home paths, and usernames.
+- Per-format syntax validation where a checker exists.
+- Review bar is supply-chain review, not content review.
+
+**Prerequisite — backup/rollback before the first community config
+ships.** Installing a contributed config over an existing
+`~/.config/hypr` without backup is how a user's setup gets destroyed.
+This is the open dotfiles backup/rollback item from the 2026-12-10
+review, and it gates this feature: timestamped backup directory,
+installed-files manifest, and an uninstall path must land first.
+Overwrite semantics are explicit in the UI preview — file list and
+"will write to ~/.config/…" paths shown before selection.
+
+**Inspector UX.** Variants appear only when more than one option
+exists: thumbnail cards with author, license, and tested-with version;
+preview before selection. The inspector toggle is the Phase 3 surface;
+package pages can display variants earlier, since they already exist.
+
+**State.** Config choice enters the shareable URL and the script
+manifest, encoded as `hyprland@variant-x` with the default omitted.
+This is a deliberate v2 config-URL format decision, made once.
+
+**Pilot before opening contributions.** Hyprland, Waybar, Kitty — one
+curated variant each plus None — proving the manifest, validator, and
+script path end to end. Then contributions open via a new
+"Submit config variant" issue form alongside the existing Add / Edit /
+Request removal forms. Stale variants are flagged via the manifest's
+tested-with version under Phase 2 automated verification, not left to
+break silently.
+
+Roadmap placement: the pilot may precede Phase 3 (package-page variant
+display needs no inspector); the inspector toggle itself is Phase 3.
+
+---
+
 ## Decision log
 
 Append dated entries here as verdicts change or triggers fire.
@@ -409,3 +509,12 @@ Append dated entries here as verdicts change or triggers fire.
   detection in the content validator. Mandatory screenshot/SVG icon,
   community category creation, and hand-declared maintenance status
   rejected. Phase 4 trigger unchanged.
+- **2026-12-23** — Config variants proposal (rubait) reviewed and
+  conditionally accepted with the model in the section above: None
+  (upstream) vs SimpleArch default vs community variants as distinct
+  options; variants in simplearch-content first, dedicated repo only
+  on size/permission trigger; combos reference variants, never copy;
+  declarative mapping only with CI secret/path scanning; script
+  backup/rollback is a prerequisite before the first community config
+  ships; pilot Hyprland/Waybar/Kitty may precede Phase 3, inspector
+  toggle is Phase 3. No implementation started.
