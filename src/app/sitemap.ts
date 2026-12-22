@@ -10,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
-      url: "https://simplearch.live/guides/simplearch-guide/index.html",
+      url: "https://simplearch.live/guides/simplearch-guide/",
       changeFrequency: "monthly",
       priority: 0.8,
     },

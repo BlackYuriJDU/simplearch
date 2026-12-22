@@ -118,7 +118,7 @@ export default function Home() {
               <p className="mt-2 text-sm leading-relaxed">
                 Follow the{" "}
                 <a
-                  href="/guides/simplearch-guide/index.html"
+                  href="/guides/simplearch-guide/"
                   className="text-[#1793d1] hover:underline"
                 >
                   pre-install guide
@@ -198,7 +198,7 @@ export default function Home() {
               About
             </a>
             <a
-              href="/guides/simplearch-guide/index.html"
+              href="/guides/simplearch-guide/"
               className="hover:text-neutral-300"
             >
               Pre-install guide
