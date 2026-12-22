@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useCatalog } from "@/context/CatalogContext";
 import { Terminal, Copy, Check, Download, X, AlertTriangle, Loader2 } from "lucide-react";
+import { FOCUSABLE_SELECTOR, nextFocusIndex } from "@/lib/focusTrap";
 
 export const ScriptTerminalModal: React.FC = () => {
   const { isTerminalOpen, closeTerminal, scriptResult, selectedCount } = useCatalog();
@@ -18,7 +19,8 @@ export const ScriptTerminalModal: React.FC = () => {
   });
 
   // Escape closes the dialog (the close button's tooltip promises it). Focus
-  // moves into the dialog on open and back to whatever opened it on close.
+  // moves into the dialog on open and back to whatever opened it on close, and
+  // Tab/Shift+Tab cycle inside it while it is open.
   useEffect(() => {
     if (!isOpen) return;
     const opener = document.activeElement as HTMLElement | null;
@@ -27,7 +29,36 @@ export const ScriptTerminalModal: React.FC = () => {
       if (e.key === "Escape") {
         e.preventDefault();
         closeRef.current();
+        return;
       }
+      if (e.key !== "Tab") return;
+
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      );
+      if (focusable.length === 0) {
+        e.preventDefault();
+        return;
+      }
+
+      // Focus sits on the dialog container right after opening and wraps to
+      // the far end; focus on an unlisted child (a scroll container the
+      // browser tabs to) is left to the browser so nothing is skipped.
+      const active = document.activeElement as HTMLElement | null;
+      let activeIndex: number | null;
+      if (active === null || active === dialog || !dialog.contains(active)) {
+        activeIndex = -1;
+      } else {
+        const index = focusable.indexOf(active);
+        activeIndex = index === -1 ? null : index;
+      }
+
+      const target = nextFocusIndex(focusable.length, activeIndex, e.shiftKey);
+      if (target === null) return;
+      e.preventDefault();
+      focusable[target].focus();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {

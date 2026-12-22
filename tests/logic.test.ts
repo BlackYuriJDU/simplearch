@@ -11,6 +11,7 @@ import {
   pruneInvalidSelections
 } from "../src/lib/catalogLoader";
 import { generateInstallScript } from "../src/lib/scriptEngine";
+import { nextFocusIndex } from "../src/lib/focusTrap";
 import { compileCatalog } from "../scripts/compile-catalog.mjs";
 import { onRequestPost } from "../functions/api/script";
 import { onRequestGet } from "../functions/s/[id]/install.sh";
@@ -412,5 +413,35 @@ describe("SimpleArch File-Driven Logic Test Suite", () => {
     const evilRes = await onRequestGet({ params: { id: evilId }, env: mockEnv });
     assert.equal(evilRes.status, 404);
     assert.ok(!(await evilRes.text()).includes(evilId), "Id must never be interpolated into bash output");
+  });
+
+  it("keeps Tab focus inside the script modal", () => {
+    // Five focusable elements: header close, copy, download, copy script, footer close.
+    const count = 5;
+
+    // Moving between elements is left to the browser.
+    assert.equal(nextFocusIndex(count, 1, false), null);
+    assert.equal(nextFocusIndex(count, 1, true), null);
+    assert.equal(nextFocusIndex(count, 2, true), null);
+
+    // The edges wrap in both directions.
+    assert.equal(nextFocusIndex(count, count - 1, false), 0);
+    assert.equal(nextFocusIndex(count, 0, true), count - 1);
+
+    // Focus on the dialog container (-1) or outside the dialog wraps too.
+    assert.equal(nextFocusIndex(count, -1, false), 0);
+    assert.equal(nextFocusIndex(count, -1, true), count - 1);
+
+    // Focus on an unlisted child (a scroll container the browser tabs to) is
+    // left to the browser, so the element after it is not skipped.
+    assert.equal(nextFocusIndex(count, null, false), null);
+    assert.equal(nextFocusIndex(count, null, true), null);
+
+    // A single focusable element traps itself instead of escaping.
+    assert.equal(nextFocusIndex(1, 0, false), 0);
+    assert.equal(nextFocusIndex(1, 0, true), 0);
+
+    // Nothing focusable: the caller blocks the key press.
+    assert.equal(nextFocusIndex(0, -1, false), null);
   });
 });
