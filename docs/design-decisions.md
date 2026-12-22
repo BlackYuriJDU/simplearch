@@ -262,6 +262,112 @@ evidence, not enthusiasm.
 
 ---
 
+
+
+## 2026-12-23 — Contribution system proposal (fourth summary), reviewed
+
+A fourth external summary formalised a community contribution system:
+a dedicated contribution interface where contributors can add, edit, or
+delete almost every part of the catalogue, including its structure.
+
+### The proposal, as presented
+
+- **Contribution modes:** Add (new category, subcategory, or software
+  entry) or Delete (removal request with justification); one operation
+  per submission, mutually exclusive at submission level. A category or
+  subcategory submission must contain at least one software option —
+  never submitted empty.
+- **Software fields.** Mandatory: name, package name, at least one
+  screenshot, short description ("About"), SVG icon/favicon, at least
+  one source link. Optional: long description, up to 3 YouTube/Vimeo
+  videos, up to 5 GIFs, WebM animations, up to 10 images, banner/card
+  image, GitHub/Codeberg/GitLab/Arch/AUR links (flexible source field),
+  pros/cons, maintenance status, dependencies and optional
+  dependencies, "goes well with", dedicated-page documentation.
+- **Maintenance status** as a controlled vocabulary: New, Actively
+  maintained, Maintained, Unmaintained, Abandoned, Archived, Orphaned,
+  Outdated — with the note that these are not interchangeable (orphaned
+  = package without a maintainer; archived = repository read-only).
+- **Deletion** with reason vocabulary (outdated, abandoned, orphaned,
+  no longer available, duplicate, incorrect/misleading, broken
+  references, other), reviewed rather than automatic, with an explicit
+  distinction between deleting an entry and marking it
+  outdated/abandoned.
+- **Workflow:** choose operation → select target → fill fields with
+  mandatory enforcement → validation (fields, package identifiers,
+  links, media, formats) → preview of the resulting entry → submit for
+  review → maintainer approves/rejects/requests changes.
+- **Recommendations:** support editing existing entries as an
+  add/update operation with a clear diff; sanitise SVG uploads;
+  duplicate detection (package name, software name, repository URL,
+  category/subcategory); contribution history (submitter, change,
+  previous/new values, date, review status/comments); media limits and
+  format validation; YouTube/Vimeo as the only video sources. Store
+  contributions as structured changes (create/update/delete) rather
+  than direct catalogue modification, to ease review, rollback,
+  versioning, and PR integration. Philosophy: everything is
+  community-editable, nothing public without validation and moderation.
+
+### Verdicts
+
+**Accept**
+
+- One operation per submission (add / edit / delete mutually
+  exclusive).
+- Delete-vs-mark-outdated distinction; removal reviewed, never
+  automatic; deletion reason vocabulary.
+- Duplicate detection before acceptance.
+- Preview before submit; editing as an update with a clear diff.
+- Media size/format limits; YouTube/Vimeo-only video (already decided
+  above); flexible source links beyond the five named providers.
+
+**Partial accept**
+
+- The field list and workflow are accepted as the **Phase 4 form
+  spec** — the target shape of a future contribution editor — not as
+  something to build now. Implemented immediately in reduced form as
+  GitHub issue forms in simplearch-content (**Add software**,
+  **Edit entry**, **Request removal**) plus duplicate detection in the
+  content validator (duplicate packageName, normalized software name,
+  website/repo URL; explicit allowlists for any future legitimate
+  duplicate). The forms generate the evidence — submission volume,
+  friction points — that would justify the real editor.
+- Mandatory fields reduced to the verifiable minimum: name, exact
+  package name, source (Arch repo/AUR/other), existing category, short
+  description, at least one source link.
+
+**Reject**
+
+- **Mandatory screenshot and mandatory SVG icon.** Contradicts the
+  earlier principle that extensive media must not be mandatory for
+  contributors; highest-friction fields on the list. Many tools have
+  no SVG icon (forcing one produces traced logos and trademark
+  problems), mandatory screenshots invite copied upstream images with
+  unknown licensing, and the proposal itself flags SVG as a
+  sanitisation/security problem before making it compulsory.
+  Screenshot/icon: strongly encouraged, never required; media must be
+  contributor's own or licensed for reuse with attribution; upstream
+  icon links preferred over uploaded copies.
+- **Community creation of categories/subcategories.** Categories are
+  architecture, not content: they carry phase, order, selectionType,
+  dependsOn semantics, and script-generation implications (the
+  concept-entry defect above is the worked example). Subcategories do
+  not exist in the schema. Contributors propose categories via issue;
+  maintainers design and create them.
+- **Hand-declared maintenance-status vocabulary.** It conflates two
+  axes — orphaned is an AUR package state, archived is an upstream
+  repository state, outdated is a version comparison — and
+  submitter-declared status is subjective state that rots. If status
+  is shown, it is derived in Phase 2 automated verification (AUR
+  orphan flag, upstream activity, version comparison), never declared.
+- **Structured-changes store / contribution history as new
+  infrastructure.** A structured change with previous/new values,
+  reviewer comments, and rollback is a git diff in a pull request.
+  GitHub remains the moderation system until Phase 4 volume triggers
+  fire (see roadmap).
+
+---
+
 ## Decision log
 
 Append dated entries here as verdicts change or triggers fire.
@@ -295,3 +401,11 @@ Append dated entries here as verdicts change or triggers fire.
   selections remain selectable and encodable in shareable config
   URLs. A proper explicit installable flag in the catalog schema
   remains future work, app repo first, then content.
+- **2026-12-23** — Fourth proposal (contribution system) reviewed at
+  rubait's direction: accepted as the Phase 4 form spec with
+  corrections (see section above); implemented now as GitHub issue
+  forms in simplearch-content (Add software / Edit entry / Request
+  removal, replacing the single package-request form) plus duplicate
+  detection in the content validator. Mandatory screenshot/SVG icon,
+  community category creation, and hand-declared maintenance status
+  rejected. Phase 4 trigger unchanged.
