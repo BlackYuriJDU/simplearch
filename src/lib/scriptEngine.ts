@@ -1,5 +1,6 @@
 import { Category, SelectionManifest } from "../types/catalog";
 import { pruneInvalidSelections } from "./catalogLoader";
+import { isInstallablePackage } from "./installable";
 
 export interface ScriptEngineOptions {
   manifest: SelectionManifest;
@@ -43,8 +44,14 @@ export function generateInstallScript(options: ScriptEngineOptions): string {
       const pkg = category.packages.find((p) => p.id === pkgId);
       if (!pkg) continue;
 
-      // Extract pacman/AUR packages
-      const names = (pkg.packageName || "").split(/\s+/).filter(Boolean);
+      // Extract pacman/AUR packages. Selector concepts (modes,
+      // architecture, "no display manager") carry placeholder
+      // packageNames that must never reach pacman — see
+      // lib/installable.ts. Their services/env/dotfiles, if any,
+      // still apply below.
+      const names = isInstallablePackage(category, pkg)
+        ? (pkg.packageName || "").split(/\s+/).filter(Boolean)
+        : [];
       for (const name of names) {
         if (pkg.source === "aur") {
           aurPackages.add(name);

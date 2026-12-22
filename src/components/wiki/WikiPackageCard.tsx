@@ -7,7 +7,7 @@ import clsx from "clsx";
 
 interface WikiPackageCardProps {
   packageItem: PackageItem;
-  /** Slug of the package's detail page; defaults to the package id. */
+  /** Slug of the package's detail page; absent for concept entries. */
   packageSlug?: string;
   selectionType: SelectionType;
   isSelected: boolean;
@@ -97,9 +97,12 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
 
             {/* External Links */}
             <div className="flex items-center gap-2 text-xs font-mono text-neutral-500" onClick={(e) => e.stopPropagation()}>
-              {/* Details page: inspecting must never toggle selection. */}
+              {/* Details page: inspecting must never toggle selection.
+                  Concept entries (modes, architecture, no-DM) have no
+                  package page and get no link. */}
+              {packageSlug && (
               <a
-                href={`/packages/${packageSlug ?? packageItem.id}/`}
+                href={`/packages/${packageSlug}/`}
                 onClick={(e) => e.stopPropagation()}
                 className="hover:text-[#1793d1] flex items-center gap-0.5"
                 title={`More about ${packageItem.name}`}
@@ -108,6 +111,7 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
                 <Info className="w-3.5 h-3.5" />
                 <span>details</span>
               </a>
+              )}
               {packageItem.websiteUrl && (
                 <a
                   href={packageItem.websiteUrl}

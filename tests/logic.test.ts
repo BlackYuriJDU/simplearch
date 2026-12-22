@@ -525,6 +525,11 @@ import {
   selectorPreselectPath,
 } from "../src/lib/packagePages";
 import { getRecommendedSelections } from "../src/lib/catalogLoader";
+import {
+  isInstallablePackage,
+  nonInstallableEntries,
+  PLACEHOLDER_PACKAGE_NAMES,
+} from "../src/lib/installable";
 import type { Category } from "../src/types/catalog";
 
 describe("shareable config URLs", () => {
@@ -617,8 +622,69 @@ describe("package pages derivation", () => {
   const entries = derivePackagePages(categories);
   const totalPackages = categories.reduce((n, c) => n + c.packages.length, 0);
 
-  it("derives exactly one page per catalog package", () => {
-    assert.equal(entries.length, totalPackages);
+  it("derives one page per installable package, excluding concepts", () => {
+    assert.equal(entries.length, totalPackages - 7);
+    assert.equal(entries.length, 130);
+  });
+
+  it("excludes exactly the known concept entries, deliberately", () => {
+    // Pinned list: a new concept entry must be added here on purpose,
+    // with its placeholder packageName registered in lib/installable.ts.
+    assert.deepEqual(
+      nonInstallableEntries(categories).map((e) => e.pkg.id),
+      [
+        "mode-2-minimal-recommended",
+        "mode-1-desktop-postinstall",
+        "mode-3-replace-existing",
+        "mode-4-ancient-hardware",
+        "arch-hand-assembled",
+        "arch-full-de",
+        "no-dm",
+      ]
+    );
+    const slugs = new Set(entries.map((e) => e.slug));
+    for (const { pkg } of nonInstallableEntries(categories)) {
+      assert.ok(!slugs.has(pkg.id), `${pkg.id} must not get a package page`);
+    }
+  });
+
+  it("never derives an install command from a placeholder packageName", () => {
+    for (const { category, pkg } of nonInstallableEntries(categories)) {
+      assert.equal(isInstallablePackage(category, pkg), false);
+      assert.equal(installCommand(pkg, category), null);
+      // Even without category context, the placeholder alone blocks it.
+      assert.equal(installCommand(pkg), null);
+    }
+    for (const name of PLACEHOLDER_PACKAGE_NAMES) {
+      assert.equal(
+        installCommand({
+          id: "x",
+          name: "X",
+          packageName: name,
+          source: "repo",
+          description: "",
+        }),
+        null
+      );
+    }
+  });
+
+  it("generated script contains no placeholder package names", () => {
+    const script = generateInstallScript({
+      manifest: {
+        timestamp: 0,
+        selections: getRecommendedSelections(categories),
+      },
+      catalog: categories,
+    });
+    for (const name of PLACEHOLDER_PACKAGE_NAMES) {
+      assert.ok(
+        !new RegExp(`(^|\\s)${name}(\\s|$)`).test(
+          script.split("\n").filter((l) => l.includes("pacman -S")).join("\n")
+        ),
+        `placeholder ${name} leaked into a pacman line`
+      );
+    }
   });
 
   it("produces unique slugs", () => {
@@ -656,10 +722,18 @@ describe("package pages derivation", () => {
     );
   });
 
-  it("related packages are same-category others", () => {
+  it("related packages are same-category installable others", () => {
     for (const entry of entries) {
       assert.ok(entry.related.every((p) => p.id !== entry.pkg.id));
-      assert.equal(entry.related.length, entry.category.packages.length - 1);
+      assert.ok(
+        entry.related.every((p) => isInstallablePackage(entry.category, p))
+      );
+      assert.equal(
+        entry.related.length,
+        entry.category.packages.filter((p) =>
+          isInstallablePackage(entry.category, p)
+        ).length - 1
+      );
     }
   });
 

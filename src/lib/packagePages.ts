@@ -1,6 +1,7 @@
 import { Category, PackageItem } from "../types/catalog";
 import { getAllCategories, getRecommendedSelections } from "./catalogLoader";
 import { configUrlPath } from "./configUrl";
+import { isInstallablePackage } from "./installable";
 
 export interface PackagePageEntry {
   /** URL slug under /packages/<slug>/ */
@@ -12,7 +13,10 @@ export interface PackagePageEntry {
 }
 
 /**
- * Derive one page entry per catalog package.
+ * Derive one page entry per installable catalog package. Selector
+ * concept entries (installation modes, desktop architecture, "no
+ * display manager") are not software and get no page — see
+ * lib/installable.ts.
  *
  * Slug rule (resolves the design doc's package-identity open question
  * for now): the slug is the package ID, which is globally unique in
@@ -29,6 +33,7 @@ export function derivePackagePages(
   const idCounts = new Map<string, number>();
   for (const cat of categories) {
     for (const pkg of cat.packages) {
+      if (!isInstallablePackage(cat, pkg)) continue;
       idCounts.set(pkg.id, (idCounts.get(pkg.id) || 0) + 1);
     }
   }
@@ -36,13 +41,16 @@ export function derivePackagePages(
   const entries: PackagePageEntry[] = [];
   for (const cat of categories) {
     for (const pkg of cat.packages) {
+      if (!isInstallablePackage(cat, pkg)) continue;
       const slug =
         (idCounts.get(pkg.id) || 0) > 1 ? `${cat.id}--${pkg.id}` : pkg.id;
       entries.push({
         slug,
         pkg,
         category: cat,
-        related: cat.packages.filter((p) => p.id !== pkg.id),
+        related: cat.packages.filter(
+          (p) => p.id !== pkg.id && isInstallablePackage(cat, p)
+        ),
       });
     }
   }
@@ -56,8 +64,16 @@ export function getPackagePageBySlug(
   return derivePackagePages(categories).find((e) => e.slug === slug);
 }
 
-/** Human install command for the package's source. */
-export function installCommand(pkg: PackageItem): string {
+/**
+ * Human install command for the package's source, or null when the
+ * entry is a selector concept with a placeholder packageName — a
+ * placeholder must never become an install command.
+ */
+export function installCommand(
+  pkg: PackageItem,
+  category: Pick<Category, "id"> = { id: "" }
+): string | null {
+  if (!isInstallablePackage(category, pkg)) return null;
   return pkg.source === "aur"
     ? `paru -S ${pkg.packageName}`
     : `sudo pacman -S ${pkg.packageName}`;

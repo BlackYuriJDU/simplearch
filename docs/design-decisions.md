@@ -280,3 +280,18 @@ Append dated entries here as verdicts change or triggers fire.
   schema was deferred — no content exists for it yet; it lands when a
   contributor supplies detail data. Phase 2 trigger unchanged: package
   pages getting impressions/clicks in Search Console.
+- **2026-12-23 (correction)** — Phase 1 defect found on live
+  spot-check: page derivation treated every catalog entry as
+  installable, so 7 selector concepts (the 4 installation modes,
+  arch-hand-assembled, arch-full-de, no-dm) got /packages/ pages and
+  sitemap entries publishing bogus install commands from placeholder
+  packageNames (`sudo pacman -S none` etc.). Same placeholders were
+  also collected into the generated script's pacman list. Fixed at
+  rubait's direction: `src/lib/installable.ts` derives installability
+  (concept categories + placeholder packageName denylist), concept
+  entries are excluded from package pages/sitemap/details
+  links/related lists and from script package collection, and guard
+  tests pin the exact excluded ID list (137 → 130 pages). Concept
+  selections remain selectable and encodable in shareable config
+  URLs. A proper explicit installable flag in the catalog schema
+  remains future work, app repo first, then content.
