@@ -16,9 +16,15 @@ import { compileCatalog } from "../scripts/compile-catalog.mjs";
 import { onRequestPost } from "../functions/api/script";
 import { onRequestGet } from "../functions/s/[id]/install.sh";
 
+// Catalog content lives in the simplearch-content repo (beside this
+// clone locally, content/ in CI via SIMPLEARCH_CONTENT_DIR).
+const CONTENT_DIR = process.env.SIMPLEARCH_CONTENT_DIR
+  ? path.resolve(process.env.SIMPLEARCH_CONTENT_DIR)
+  : path.resolve("..", "simplearch-content");
+
 describe("SimpleArch File-Driven Logic Test Suite", () => {
   it("keeps the package template category table in sync with category files", () => {
-    const categoriesDir = path.resolve("./data/categories");
+    const categoriesDir = path.join(CONTENT_DIR, "categories");
     const expected = fs.readdirSync(categoriesDir)
       .filter((name) => name.endsWith(".json"))
       .map((name) => {
@@ -27,7 +33,7 @@ describe("SimpleArch File-Driven Logic Test Suite", () => {
       })
       .sort();
 
-    const readme = fs.readFileSync("./package-template/README.md", "utf8");
+    const readme = fs.readFileSync(path.join(CONTENT_DIR, "package-template", "README.md"), "utf8");
     const section = readme.split("## 1. Pick the category file")[1]?.split("\n## 2.")[0];
     assert.ok(section, "Package template category table section not found");
     const rows = section.split("\n")
@@ -36,7 +42,7 @@ describe("SimpleArch File-Driven Logic Test Suite", () => {
       .map((line) => line.split("|").slice(1, -1).map((cell) => cell.trim().replace(/^`|`$/g, "")).join(" | "))
       .sort();
 
-    assert.deepEqual(rows, expected, "Package template category table differs from data/categories");
+    assert.deepEqual(rows, expected, "Package template category table differs from content categories/");
   });
 
   it("should compile and discover all category JSON files", () => {
@@ -86,7 +92,7 @@ describe("SimpleArch File-Driven Logic Test Suite", () => {
   });
 
   it("should handle dynamic category addition and deletion seamlessly", () => {
-    const categoriesDir = path.resolve("./data/categories");
+    const categoriesDir = path.join(CONTENT_DIR, "categories");
     const testCatFile = path.join(categoriesDir, "99-test-custom-widget.json");
 
     // 1. Create a brand new custom category file
@@ -150,7 +156,7 @@ describe("SimpleArch File-Driven Logic Test Suite", () => {
   });
 
   it("should gracefully handle malformed JSON files without crashing", () => {
-    const categoriesDir = path.resolve("./data/categories");
+    const categoriesDir = path.join(CONTENT_DIR, "categories");
     const malformedFile = path.join(categoriesDir, "99-broken-syntax.json");
 
     try {

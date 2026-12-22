@@ -9,6 +9,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Content merges in simplearch-content dispatch this event so catalog/
+  # guide changes redeploy without a code change here.
+  repository_dispatch:
+    types: [content-updated]
 
 concurrency:
   group: deploy-production
@@ -19,12 +23,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: snowfox-rubait/simplearch-content
+          path: content
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: Build (catalog + guide from simplearch-content)
+        env:
+          SIMPLEARCH_CONTENT_DIR: ${{ github.workspace }}/content
+        run: npm run build
       - name: Deploy to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

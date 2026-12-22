@@ -13,7 +13,7 @@
 Unlike monolithic, opinionated distros (e.g. Omarchy) that lock users into a single predefined desktop, SimpleArch provides **the entire vetted palette of Arch desktop components** while guaranteeing that whatever combination the user picks results in a booting, functional workstation.
 
 ### The Two Complementary Frontends:
-1. **Layer 1: Pre-Install Archinstall Guide (`guides/simplearch-guide/`)**
+1. **Layer 1: Pre-Install Archinstall Guide** (in [simplearch-content](https://github.com/snowfox-rubait/simplearch-content), `guides/simplearch-guide/`)
    - A standalone, pure dark-mode HTML/CSS/JS visual walkthrough guiding users through official `archinstall` (10 sequential steps with 78 categorized terminal screenshots).
    - Prescribes the **`Minimal`** archinstall profile (or legacy hardware options) so the user boots into a pristine, unbloated Arch baseline.
 2. **Layer 2: Post-Install Web Selector & Script Generator (`src/` Next.js App)**
@@ -93,8 +93,8 @@ When making changes to scripts, guides, or data schemas, keep these resolved dec
 ## 6. Contributor Package Submission System
 
 To prevent maintainer bottleneck, SimpleArch features a decentralized contribution workflow:
-- **Template Location:** [`package-template/`](package-template/) folder in this repo (there is no downloadable zip; `*.zip` is gitignored). Contributors copy the folder, fill it in, and zip their own submission.
-- **Schema:** Standardized [`metadata.json`](package-template/metadata.json) defining tags, stability score, hardware requirements, `pros`, `cons`, and media showcase.
+- **Template Location:** [`package-template/`](https://github.com/snowfox-rubait/simplearch-content/tree/main/package-template) in the **simplearch-content** repo (there is no downloadable zip; `*.zip` is gitignored). Content (categories, guide, template) was split out 2026-12-22 and is consumed at build time only — never fetched at runtime. Contributors edit content there; website code here.
+- **Schema:** Standardized [`metadata.json`](https://github.com/snowfox-rubait/simplearch-content/blob/main/package-template/metadata.json) defining tags, stability score, hardware requirements, `pros`, `cons`, and media showcase.
 - **Visual Ricing Showcase:** Every package supports:
   - `media/vanilla.png`: Default out-of-the-box appearance.
   - `media/riced-1.png`: Customized ricing screenshot.
@@ -106,16 +106,12 @@ To prevent maintainer bottleneck, SimpleArch features a decentralized contributi
 ## 7. Key Codebase Locations
 
 ```text
-simplearch/
+simplearch/   (content: categories/, guides/, package-template/ live in
+               snowfox-rubait/simplearch-content, cloned beside this repo
+               or checked out into content/ in CI; SIMPLEARCH_CONTENT_DIR)
 ├── AGENTS.md                          # This briefing document (keep updated!)
 ├── CLAUDE.md                          # Quick pointer to AGENTS.md & docs
 ├── README.md                          # Public repository overview
-├── package-template/                  # Contributor package blueprint (copy this folder)
-│   ├── metadata.json                  # Schema & sample values
-│   ├── README.md                      # Contributor guide
-│   ├── media/                         # Before/after screenshots
-│   └── config/                        # Optional baseline config
-├── data/categories/                   # Catalog source of truth (42 JSON definitions)
 ├── docs/                              # See docs/README.md (live / reference / archive)
 │   ├── SIMPLEARC_FINDINGS.md          # Master context, history, & technical findings
 │   ├── simplearch-part2-idea.md       # Deferred Part 2 idea (gated)
@@ -124,13 +120,7 @@ simplearch/
 ├── functions/                         # Cloudflare Pages Functions (KV script delivery)
 │   ├── api/script.ts                  # POST /api/script (manifest in, server-generated script to KV)
 │   └── s/[id]/install.sh.ts           # GET /s/:id/install.sh (streams script, no-store)
-├── guides/
-│   └── simplearch-guide/              # Layer 1: Standalone HTML/CSS/JS Pre-Install Guide
-│       ├── index.html                 # 10 steps, image lightbox, contribute banner
-│       ├── styles.css                 # Pure dark mode styling
-│       ├── app.js                     # Step navigation & keyboard shortcuts (j/k)
-│       └── media/                     # Categorized screenshots (folders 01 to 10)
-├── scripts/compile-catalog.mjs        # data/categories/*.json -> src/data/catalog.json
+├── scripts/compile-catalog.mjs        # simplearch-content categories/*.json -> src/data/catalog.json
 ├── tests/logic.test.ts                # Unit tests (catalog compile, pruning, script engine)
 └── src/                               # Layer 2: Next.js Interactive Selector
     ├── types/catalog.ts               # TypeScript schemas (Manifest, PackageItem, Media)

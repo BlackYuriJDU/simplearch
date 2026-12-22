@@ -4,7 +4,6 @@ Please read [`AGENTS.md`](AGENTS.md) for the master briefing and design constrai
 
 ### Key Resources:
 - **Comprehensive Master Findings & Context:** [`docs/SIMPLEARC_FINDINGS.md`](docs/SIMPLEARC_FINDINGS.md)
-- **Pre-Install Visual Guide Site:** [`guides/simplearch-guide/`](guides/simplearch-guide/)
+- **Content (catalog, guide, package template):** [simplearch-content](https://github.com/snowfox-rubait/simplearch-content) — separate repo, consumed at build time; clone beside this repo
 - **Post-Install Web Selector & Script Engine:** [`src/`](src/)
-- **Contributor Package Template:** [`package-template/`](package-template/)
 - **Original v6 Specification:** [`docs/archive/simplearch_v6.md`](docs/archive/simplearch_v6.md)

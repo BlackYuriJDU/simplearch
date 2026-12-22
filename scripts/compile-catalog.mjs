@@ -5,13 +5,25 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const CATEGORIES_DIR = path.resolve(__dirname, "../data/categories");
+// Catalog content lives in the simplearch-content repo, checked out
+// beside this one locally (../simplearch-content) or into content/ in CI.
+// Override with SIMPLEARCH_CONTENT_DIR.
+const CONTENT_DIR = process.env.SIMPLEARCH_CONTENT_DIR
+  ? path.resolve(process.env.SIMPLEARCH_CONTENT_DIR)
+  : path.resolve(__dirname, "../../simplearch-content");
+const CATEGORIES_DIR = path.join(CONTENT_DIR, "categories");
 const OUTPUT_FILE = path.resolve(__dirname, "../src/data/catalog.json");
 
 export function compileCatalog() {
   if (!fs.existsSync(CATEGORIES_DIR)) {
-    console.warn(`[SimpleArch] Warning: Categories directory not found at ${CATEGORIES_DIR}`);
-    fs.mkdirSync(CATEGORIES_DIR, { recursive: true });
+    // Fail loud: silently compiling an empty catalog would ship a
+    // selector with no categories. Content is a separate repo now.
+    throw new Error(
+      `[SimpleArch] Categories directory not found at ${CATEGORIES_DIR}. ` +
+      `Clone the content repo beside this one ` +
+      `(git clone https://github.com/snowfox-rubait/simplearch-content.git) ` +
+      `or set SIMPLEARCH_CONTENT_DIR to its path.`
+    );
   }
 
   const files = fs.readdirSync(CATEGORIES_DIR).filter((f) => f.endsWith(".json"));

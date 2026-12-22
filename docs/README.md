@@ -19,6 +19,6 @@ Background reading, not product specification:
 Superseded material kept for history. Do not build from these; each file carries an archived header naming what replaced it.
 
 - [archive/simplearch_v6.md](archive/simplearch_v6.md) — original v6 specification.
-- [archive/simplearch_package_research.md](archive/simplearch_package_research.md) — raw package candidate research, superseded by `data/categories/`.
-- [archive/archinstall_guide_for_simplearch_website.md](archive/archinstall_guide_for_simplearch_website.md) — guide source text, superseded by `guides/simplearch-guide/`.
+- [archive/simplearch_package_research.md](archive/simplearch_package_research.md) — raw package candidate research, superseded by `categories/` in [simplearch-content](https://github.com/snowfox-rubait/simplearch-content).
+- [archive/archinstall_guide_for_simplearch_website.md](archive/archinstall_guide_for_simplearch_website.md) — guide source text, superseded by `guides/simplearch-guide/` in [simplearch-content](https://github.com/snowfox-rubait/simplearch-content).
 - [archive/wireframe.png](archive/wireframe.png) — original guide wireframe, cited by SIMPLEARC_FINDINGS.md.

@@ -10,17 +10,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Catalog/guide content lives in simplearch-content, consumed at
+      # build time from its main branch.
+      - uses: actions/checkout@v4
+        with:
+          repository: snowfox-rubait/simplearch-content
+          path: content
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       # src/data/catalog.json is committed deliberately (fresh clone works
-      # with no build step). Fail if it has drifted from data/categories/.
-      # -I ignores the generatedAt timestamp line, which changes every run.
-      - name: Catalog is in sync with data/categories
+      # with no build step). Fail if it has drifted from the content
+      # repo's categories/. -I ignores the generatedAt timestamp line,
+      # which changes every run. Note: a content-only change that alters
+      # the catalog needs the regenerated catalog.json committed here too
+      # (the deploy workflow compiles fresh either way).
+      - name: Catalog is in sync with simplearch-content categories
+        env:
+          SIMPLEARCH_CONTENT_DIR: ${{ github.workspace }}/content
         run: |
           node scripts/compile-catalog.mjs
           git diff -I '"generatedAt"' --exit-code -- src/data/catalog.json
       - run: npm run lint
-      - run: npm test
+      - name: Tests
+        env:
+          SIMPLEARCH_CONTENT_DIR: ${{ github.workspace }}/content
+        run: npm test

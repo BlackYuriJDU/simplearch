@@ -1,5 +1,5 @@
 name: Feature request
-description: A new package/category for the catalog, or a selector/guide/script improvement
+description: A selector/script improvement (package/category/guide requests go to simplearch-content)
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -8,11 +8,9 @@ body:
     attributes:
       label: Kind of request
       options:
-        - New package in an existing category
-        - New category
-        - Selector / guide improvement
+        - Selector improvement
         - Generated script improvement
-        - Other
+        - Other (packages/categories/guide: use simplearch-content)
     validations:
       required: true
   - type: textarea
@@ -26,7 +24,7 @@ body:
     id: proposal
     attributes:
       label: Proposed change
-      description: For a package, give the exact pacman/AUR package name, which category it belongs in (see data/categories/), pros/cons, and upstream link. For behaviour changes, describe the expected result.
+      description: Describe the expected result. For a new package/category or guide change, file it in https://github.com/snowfox-rubait/simplearch-content/issues instead — content lives there.
     validations:
       required: true
   - type: textarea
@@ -39,4 +37,4 @@ body:
     attributes:
       label: Contribution
       options:
-        - label: I am willing to open a PR for this (see CONTRIBUTING.md and package-template/)
+        - label: I am willing to open a PR for this (see CONTRIBUTING.md)
