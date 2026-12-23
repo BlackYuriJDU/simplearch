@@ -564,3 +564,17 @@ Append dated entries here as verdicts change or triggers fire.
   at 320/360/390px and desktop unchanged in spirit. This is repair
   of the current layout only; the Phase 3 three-column redesign and
   its mobile collapse remain future work.
+
+- **2026-12-23** — Bundle entries installing only their first package
+  (found in morning re-verification): 14 entries named "X + Y" carried
+  single-token packageName, worst pipewire-wireplumber enabling
+  pipewire-pulse/wireplumber services it never installed. Same-source
+  bundles expanded to space-separated packageName in simplearch-content
+  PR #5 with a validator bundle guard. The 3 mixed repo+AUR bundles
+  (swaylock-effects, podman, greetd-tuigreet) got the recommended
+  per-token source schema: optional extraPackages [{name, source}]
+  app-first (simplearch PR #35, lib/packageTokens.ts, dual install
+  commands, repo+aur badge), then content PR #6. podman-desktop turned
+  out to be in Arch extra, so podman is a same-source repo bundle.
+  Whole-script regression test pins pipewire+blueman tokens and
+  bluetooth.service enable; live script grep verified.

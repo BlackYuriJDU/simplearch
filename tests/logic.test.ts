@@ -103,10 +103,7 @@ it("keeps the package template in sync with the PackageItem schema", () => {
     assert.ok(fields.length > 0, "No PackageItem fields parsed");
 
     // Maintainer-managed fields the template README tells submitters to leave out.
-    // extraPackages: schema lands app-first (2026-12-23); the content
-    // template gains the field in the follow-up content PR, after
-    // which this exemption is removed.
-    const maintainerManaged = new Set(["isOmarchyDefault", "defaultConfigRepo", "dotfiles", "extraPackages"]);
+    const maintainerManaged = new Set(["isOmarchyDefault", "defaultConfigRepo", "dotfiles"]);
     const template = JSON.parse(fs.readFileSync(path.join(CONTENT_DIR, "package-template", "metadata.json"), "utf8"));
     const missing = fields.filter((field) => !maintainerManaged.has(field) && !(field in template));
 
