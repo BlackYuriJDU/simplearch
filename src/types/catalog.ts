@@ -21,11 +21,27 @@ export interface PackageHardwareRequirements {
   gpu_compositing_required?: boolean;
 }
 
+/** One additional package in a bundle entry, with its own source. */
+export interface ExtraPackage {
+  name: string;
+  source: PackageSource;
+}
+
 export interface PackageItem {
   id: string;
   name: string;
+  /** Space-separated package names, all from `source`. */
   packageName: string;
   source: PackageSource;
+  /**
+   * Additional bundle packages whose source differs from (or extends)
+   * the primary packageName/source pair — e.g. podman (repo) +
+   * podman-desktop (AUR). Per-token source, added 2026-12-23 because
+   * mixed repo+AUR bundles cannot be expressed by the single-source
+   * pair alone and silently installed only their first package.
+   * Absent on ordinary entries; see lib/packageTokens.ts.
+   */
+  extraPackages?: ExtraPackage[];
   description: string;
   pros?: string[];
   cons?: string[];

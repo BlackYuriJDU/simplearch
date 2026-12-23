@@ -2,6 +2,7 @@ import { Category, PackageItem } from "../types/catalog";
 import { getAllCategories, getRecommendedSelections } from "./catalogLoader";
 import { configUrlPath } from "./configUrl";
 import { isInstallablePackage } from "./installable";
+import { aurPackageNames, repoPackageNames } from "./packageTokens";
 
 export interface PackagePageEntry {
   /** URL slug under /packages/<slug>/ */
@@ -65,18 +66,31 @@ export function getPackagePageBySlug(
 }
 
 /**
- * Human install command for the package's source, or null when the
+ * Human install commands, one per source present: a mixed repo+AUR
+ * bundle gets both a pacman line and a paru line. Empty when the
  * entry is a selector concept with a placeholder packageName — a
  * placeholder must never become an install command.
  */
+export function installCommands(
+  pkg: PackageItem,
+  category: Pick<Category, "id"> = { id: "" }
+): string[] {
+  if (!isInstallablePackage(category, pkg)) return [];
+  const commands: string[] = [];
+  const repo = repoPackageNames(pkg);
+  const aur = aurPackageNames(pkg);
+  if (repo.length > 0) commands.push(`sudo pacman -S ${repo.join(" ")}`);
+  if (aur.length > 0) commands.push(`paru -S ${aur.join(" ")}`);
+  return commands;
+}
+
+/** Install commands as one block (newline-joined), or null. */
 export function installCommand(
   pkg: PackageItem,
   category: Pick<Category, "id"> = { id: "" }
 ): string | null {
-  if (!isInstallablePackage(category, pkg)) return null;
-  return pkg.source === "aur"
-    ? `paru -S ${pkg.packageName}`
-    : `sudo pacman -S ${pkg.packageName}`;
+  const commands = installCommands(pkg, category);
+  return commands.length > 0 ? commands.join("\n") : null;
 }
 
 /**

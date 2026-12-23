@@ -4,9 +4,14 @@ import Link from "next/link";
 import {
   derivePackagePages,
   getPackagePageBySlug,
-  installCommand,
+  installCommands,
   selectorPreselectPath,
 } from "@/lib/packagePages";
+import {
+  allPackageNames,
+  hasAurPackages,
+  packageSourceLabel,
+} from "@/lib/packageTokens";
 
 export const dynamicParams = false;
 
@@ -28,7 +33,7 @@ export async function generateMetadata({
   if (!entry) return {};
   const { pkg, category } = entry;
   const title = `${pkg.name} on Arch Linux — SimpleArch`;
-  const description = `${pkg.description} Part of the ${category.name} category in the SimpleArch post-install selector (${pkg.source === "aur" ? "AUR" : "official repos"}: ${pkg.packageName}).`;
+  const description = `${pkg.description} Part of the ${category.name} category in the SimpleArch post-install selector (${packageSourceLabel(pkg) === "repo" ? "official repos" : packageSourceLabel(pkg) === "aur" ? "AUR" : "official repos + AUR"}: ${allPackageNames(pkg).join(" ")}).`;
   return {
     title,
     description,
@@ -89,12 +94,14 @@ export default async function PackagePage({
           <span>{category.name}</span>
           <span
             className={
-              pkg.source === "aur"
+              hasAurPackages(pkg)
                 ? "uppercase text-[10px] px-1.5 py-0.5 rounded border border-amber-900/60 bg-amber-950/40 text-amber-400"
                 : "uppercase text-[10px] px-1.5 py-0.5 rounded border border-neutral-800 bg-neutral-900 text-neutral-400"
             }
           >
-            {pkg.source === "aur" ? "aur" : "official repos"}
+            {packageSourceLabel(pkg) === "repo"
+              ? "official repos"
+              : packageSourceLabel(pkg)}
           </span>
           {pkg.recommended && (
             <span className="uppercase text-[10px] px-1.5 py-0.5 rounded border border-[#1793d1]/40 bg-[#1793d1]/10 text-[#1793d1]">
@@ -153,13 +160,21 @@ export default async function PackagePage({
         </h2>
         <p className="mt-2 text-sm text-neutral-400">
           Package{" "}
-          <code className="font-mono text-neutral-200">{pkg.packageName}</code>{" "}
-          from {pkg.source === "aur" ? "the AUR" : "the official repositories"}:
+          <code className="font-mono text-neutral-200">
+            {allPackageNames(pkg).join(" ")}
+          </code>{" "}
+          from{" "}
+          {packageSourceLabel(pkg) === "aur"
+            ? "the AUR"
+            : packageSourceLabel(pkg) === "repo"
+              ? "the official repositories"
+              : "the official repositories and the AUR"}
+          :
         </p>
         <pre className="mt-3 overflow-x-auto rounded border border-neutral-800 bg-neutral-900/60 p-3 font-mono text-xs sm:text-sm text-neutral-200">
-          {installCommand(pkg)}
+          {installCommands(pkg).join("\n")}
         </pre>
-        {pkg.source === "aur" && (
+        {hasAurPackages(pkg) && (
           <p className="mt-2 text-xs text-neutral-500">
             Needs an AUR helper such as paru or yay; the SimpleArch selector
             can bootstrap one for you.

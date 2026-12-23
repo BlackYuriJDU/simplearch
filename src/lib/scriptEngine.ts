@@ -1,6 +1,7 @@
 import { Category, SelectionManifest } from "../types/catalog";
 import { pruneInvalidSelections } from "./catalogLoader";
 import { isInstallablePackage } from "./installable";
+import { aurPackageNames, repoPackageNames } from "./packageTokens";
 
 export interface ScriptEngineOptions {
   manifest: SelectionManifest;
@@ -49,15 +50,13 @@ export function generateInstallScript(options: ScriptEngineOptions): string {
       // packageNames that must never reach pacman — see
       // lib/installable.ts. Their services/env/dotfiles, if any,
       // still apply below.
-      const names = isInstallablePackage(category, pkg)
-        ? (pkg.packageName || "").split(/\s+/).filter(Boolean)
-        : [];
-      for (const name of names) {
-        if (pkg.source === "aur") {
-          aurPackages.add(name);
-        } else {
-          repoPackages.add(name);
-        }
+      // Per-token source: primary packageName tokens follow
+      // pkg.source; extraPackages carry their own (mixed repo+AUR
+      // bundles). AUR tokens here are what triggers the helper
+      // bootstrap phase and the Phase 6 AUR install list.
+      if (isInstallablePackage(category, pkg)) {
+        for (const name of repoPackageNames(pkg)) repoPackages.add(name);
+        for (const name of aurPackageNames(pkg)) aurPackages.add(name);
       }
 
       // Collect systemd services

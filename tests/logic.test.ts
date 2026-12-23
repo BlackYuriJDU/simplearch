@@ -103,7 +103,10 @@ it("keeps the package template in sync with the PackageItem schema", () => {
     assert.ok(fields.length > 0, "No PackageItem fields parsed");
 
     // Maintainer-managed fields the template README tells submitters to leave out.
-    const maintainerManaged = new Set(["isOmarchyDefault", "defaultConfigRepo", "dotfiles"]);
+    // extraPackages: schema lands app-first (2026-12-23); the content
+    // template gains the field in the follow-up content PR, after
+    // which this exemption is removed.
+    const maintainerManaged = new Set(["isOmarchyDefault", "defaultConfigRepo", "dotfiles", "extraPackages"]);
     const template = JSON.parse(fs.readFileSync(path.join(CONTENT_DIR, "package-template", "metadata.json"), "utf8"));
     const missing = fields.filter((field) => !maintainerManaged.has(field) && !(field in template));
 
@@ -522,8 +525,14 @@ import { searchCatalog, countSearchResults } from "../src/lib/search";
 import {
   derivePackagePages,
   installCommand,
+  installCommands,
   selectorPreselectPath,
 } from "../src/lib/packagePages";
+import {
+  aurPackageNames,
+  packageSourceLabel,
+  repoPackageNames,
+} from "../src/lib/packageTokens";
 import { getRecommendedSelections } from "../src/lib/catalogLoader";
 import {
   isInstallablePackage,
@@ -752,5 +761,132 @@ describe("package pages derivation", () => {
     assert.deepEqual(decoded[entry.category.id], ["hyprland"]);
     // Still a full configuration, not a lone package.
     assert.ok(Object.keys(decoded).length > 5);
+  });
+});
+
+describe("per-token source bundles (extraPackages)", () => {
+  const categories = getAllCategories();
+  const mixedCategory: Category = {
+    id: "mixed-test",
+    name: "Mixed Test",
+    shortDesc: "",
+    phase: { id: "p", title: "P", order: 1 },
+    order: 1,
+    selectionType: "multi",
+    optional: true,
+    packages: [
+      {
+        id: "podman-like",
+        name: "Podman + Podman Desktop",
+        packageName: "podman",
+        source: "repo",
+        extraPackages: [{ name: "podman-desktop", source: "aur" }],
+        description: "",
+      },
+      {
+        id: "swaylock-like",
+        name: "swayidle + swaylock-effects",
+        packageName: "swaylock-effects-git",
+        source: "aur",
+        extraPackages: [{ name: "swayidle", source: "repo" }],
+        description: "",
+      },
+    ],
+  };
+
+  it("resolves repo and AUR tokens per token, both directions", () => {
+    const [podmanLike, swaylockLike] = mixedCategory.packages;
+    assert.deepEqual(repoPackageNames(podmanLike), ["podman"]);
+    assert.deepEqual(aurPackageNames(podmanLike), ["podman-desktop"]);
+    assert.deepEqual(repoPackageNames(swaylockLike), ["swayidle"]);
+    assert.deepEqual(aurPackageNames(swaylockLike), ["swaylock-effects-git"]);
+    assert.equal(packageSourceLabel(podmanLike), "repo + aur");
+    assert.equal(packageSourceLabel(swaylockLike), "repo + aur");
+  });
+
+  it("derives dual install commands for mixed bundles", () => {
+    assert.deepEqual(installCommands(mixedCategory.packages[0]), [
+      "sudo pacman -S podman",
+      "paru -S podman-desktop",
+    ]);
+    assert.equal(
+      installCommand(mixedCategory.packages[1]),
+      "sudo pacman -S swayidle\nparu -S swaylock-effects-git"
+    );
+  });
+
+  it("routes mixed tokens to pacman and AUR lists in the script", () => {
+    const script = generateInstallScript({
+      manifest: {
+        timestamp: 0,
+        selections: { "mixed-test": ["podman-like", "swaylock-like"] },
+      },
+      catalog: [mixedCategory],
+    });
+    const repoPhase = script.split("Phase 5:")[1].split("Phase 6:")[0];
+    const aurPhase = script.split("Phase 6:")[1].split("Phase 7:")[0];
+    // Packages sit on continuation lines; assert per phase block.
+    assert.ok(repoPhase.includes("podman"), "podman in repo phase");
+    assert.ok(repoPhase.includes("swayidle"), "swayidle in repo phase");
+    assert.ok(!repoPhase.includes("podman-desktop"), "no AUR token in repo phase");
+    assert.ok(aurPhase.includes("podman-desktop"), "podman-desktop in AUR phase");
+    assert.ok(aurPhase.includes("swaylock-effects-git"), "swaylock in AUR phase");
+    assert.ok(script.includes("Bootstrapping AUR helper"), "helper bootstrap present");
+  });
+
+  it("rejects placeholder or malformed extraPackages", () => {
+    const base = mixedCategory.packages[0];
+    assert.equal(
+      isInstallablePackage(mixedCategory, {
+        ...base,
+        extraPackages: [{ name: "none", source: "aur" }],
+      }),
+      false
+    );
+    assert.equal(
+      isInstallablePackage(mixedCategory, {
+        ...base,
+        extraPackages: [{ name: "two words", source: "aur" }],
+      }),
+      false
+    );
+  });
+
+  it("bundle regression: pipewire + blueman script installs and enables all", () => {
+    // 2026-12-23 defect: bundle entries installed only their first
+    // package, so pipewire-pulse/wireplumber services were enabled
+    // but never installed and bluetooth.service never enabled.
+    const script = generateInstallScript({
+      manifest: {
+        timestamp: 0,
+        selections: {
+          "audio-stack": ["pipewire-wireplumber"],
+          bluetooth: ["blueman"],
+        },
+      },
+      catalog: categories,
+    });
+    for (const token of [
+      "pipewire",
+      "pipewire-pulse",
+      "pipewire-alsa",
+      "wireplumber",
+      "bluez",
+      "blueman",
+    ]) {
+      assert.ok(
+        new RegExp(`(^|\\s)${token}(\\s|\\\\|$)`, "m").test(script),
+        `${token} missing from generated script`
+      );
+    }
+    assert.ok(
+      script.includes("systemctl enable bluetooth.service"),
+      "bluetooth.service enable missing"
+    );
+    assert.ok(
+      script.includes("systemctl --user enable --now") &&
+        script.includes("wireplumber"),
+      "audio user services enable missing"
+    );
   });
 });

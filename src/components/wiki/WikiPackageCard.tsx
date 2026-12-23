@@ -4,6 +4,11 @@ import React, { useState } from "react";
 import { PackageItem, SelectionType } from "@/types/catalog";
 import { Check, ExternalLink, Image as ImageIcon, Server, Settings, Info } from "lucide-react";
 import clsx from "clsx";
+import {
+  allPackageNames,
+  hasAurPackages,
+  packageSourceLabel,
+} from "@/lib/packageTokens";
 
 interface WikiPackageCardProps {
   packageItem: PackageItem;
@@ -73,19 +78,19 @@ export const WikiPackageCard: React.FC<WikiPackageCardProps> = ({
 
               {/* Exact pacman/AUR package name */}
               <code className="text-xs font-mono px-1.5 py-0.5 rounded bg-neutral-950 border border-neutral-800 text-neutral-300">
-                {packageItem.packageName}
+                {allPackageNames(packageItem).join(" ")}
               </code>
 
               {/* Source badge */}
               <span
                 className={clsx(
                   "text-[10px] font-mono px-1.5 py-0.2 rounded border uppercase",
-                  packageItem.source === "aur"
+                  hasAurPackages(packageItem)
                     ? "border-amber-900/60 bg-amber-950/40 text-amber-400"
                     : "border-neutral-800 bg-neutral-900 text-neutral-400"
                 )}
               >
-                {packageItem.source === "aur" ? "aur" : "repo"}
+                {packageSourceLabel(packageItem)}
               </span>
 
               {packageItem.recommended && (

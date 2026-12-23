@@ -58,6 +58,30 @@ export function compileCatalog() {
         parsed.order = 999;
       }
 
+      // Per-token source (extraPackages): validate shape here so a
+      // malformed bundle fails the build instead of reaching the
+      // script engine. Content validator checks the same rules.
+      for (const pkg of parsed.packages) {
+        if (pkg.extraPackages === undefined) continue;
+        const valid =
+          Array.isArray(pkg.extraPackages) &&
+          pkg.extraPackages.length > 0 &&
+          pkg.extraPackages.every(
+            (extra) =>
+              extra &&
+              typeof extra.name === "string" &&
+              /^[a-z0-9][a-z0-9@._+-]*$/.test(extra.name) &&
+              (extra.source === "repo" || extra.source === "aur")
+          );
+        if (!valid) {
+          errors.push({
+            file,
+            error: `Package '${pkg.id}' has invalid extraPackages ` +
+              `(want [{name, source: "repo"|"aur"}, ...]).`,
+          });
+        }
+      }
+
       categories.push(parsed);
     } catch (err) {
       errors.push({ file, error: String(err) });

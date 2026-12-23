@@ -1,4 +1,5 @@
 import { Category, PackageItem } from "../types/catalog";
+import { allPackageNames } from "./packageTokens";
 
 export interface SearchResultGroup {
   category: Category;
@@ -33,6 +34,7 @@ export function searchCatalog(
       const haystack = [
         pkg.name,
         pkg.packageName,
+        ...allPackageNames(pkg),
         pkg.description,
         ...(pkg.tags || []),
         catHaystack,

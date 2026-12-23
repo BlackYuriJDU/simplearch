@@ -40,7 +40,18 @@ export function isInstallablePackage(
   if (pkg.source !== "repo" && pkg.source !== "aur") return false;
   const names = (pkg.packageName || "").split(/\s+/).filter(Boolean);
   if (names.length === 0) return false;
-  return names.every((name) => !PLACEHOLDER_PACKAGE_NAMES.has(name));
+  if (!names.every((name) => !PLACEHOLDER_PACKAGE_NAMES.has(name))) {
+    return false;
+  }
+  // Extra bundle tokens must be equally real: a placeholder or an
+  // unknown source in extraPackages disqualifies the whole entry
+  // rather than leaking into pacman/paru lines.
+  for (const extra of pkg.extraPackages || []) {
+    if (extra.source !== "repo" && extra.source !== "aur") return false;
+    if (!extra.name || /\s/.test(extra.name)) return false;
+    if (PLACEHOLDER_PACKAGE_NAMES.has(extra.name)) return false;
+  }
+  return true;
 }
 
 /** Catalog entries excluded from package pages, with their category. */
