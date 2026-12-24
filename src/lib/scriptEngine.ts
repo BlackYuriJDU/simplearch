@@ -309,17 +309,16 @@ fi
 # Phase 8: System & User Services Activation
 # ------------------------------------------------------------------------------
 log_info "Enabling system services..."
-# Warnings, not failures: a unit can be missing (renamed upstream, or its
-# package did not install) and the rest of the system still works. Each
-# one is still named in the end-of-run summary.
-${sortedSystemServices.map((svc) => `warn_step "enable ${svc}" sudo systemctl enable ${svc}`).join("\n")}
+# Failures, not warnings: every service here comes from a package the
+# user selected, so a unit that does not enable must reach the summary
+# and the non-zero exit.
+${sortedSystemServices.map((svc) => `try_step "enable ${svc}" sudo systemctl enable ${svc}`).join("\n")}
 
 ${
   sortedUserServices.length > 0
     ? `log_info "Enabling user-level services..."
-# A warning: the user bus is absent in a TTY/chroot session; the units
-# can be enabled after the first graphical login.
-warn_step "enable user services (${sortedUserServices.join(" ")})" systemctl --user enable --now ${sortedUserServices.join(" ")}`
+# Also a failure: these units come from the selected audio stack.
+try_step "enable user services (${sortedUserServices.join(" ")})" systemctl --user enable --now ${sortedUserServices.join(" ")}`
     : ""
 }
 

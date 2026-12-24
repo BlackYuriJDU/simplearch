@@ -99,7 +99,7 @@ that reality; several rejects are "not yet, trigger named" rather than
   the 2026-12-10 review. The `|| true` masking is gone (#37): steps that
   may fail run through `try_step` (a failure is recorded and the script
   exits non-zero after listing it) or `warn_step` (listed only, for
-  optional steps such as service enables), so the script no longer
+  steps the user did not select, such as the pacman speed tweak), so the script no longer
   reports success on partial failure. Still owed: dotfiles handling
   needs backup/rollback discipline. This outranks every expansion item
   in this document.

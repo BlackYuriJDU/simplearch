@@ -928,12 +928,13 @@ describe("generated script records step failures (#37)", () => {
     assert.ok(ancient.includes('try_step "zram swap restart" sudo systemctl restart systemd-zram-setup@zram0.service'));
   });
 
-  it("records service enables and the pacman tweak as warnings, and exits 1 on any failed step", () => {
+  it("records selected service enables as failures, only the pacman tweak as a warning, and exits 1 on any failed step", () => {
     const script = scriptFor("gpu-vm-virtio");
     assert.ok(script.includes("FAILED_STEPS=()") && script.includes("WARNED_STEPS=()"));
     assert.ok(script.includes('try_step "VM guest agents enable" sudo systemctl enable --now spice-vdagent qemu-guest-agent'));
-    assert.match(script, /^warn_step "enable [^"]+" sudo systemctl enable \S+$/m, "system services are warnings");
-    assert.match(script, /^warn_step "enable user services \([^)]*pipewire[^)]*\)" systemctl --user enable --now /m, "user services are a warning");
+    assert.match(script, /^try_step "enable [^"]+" sudo systemctl enable \S+$/m, "selected system services are failures");
+    assert.ok(!/^warn_step "enable /m.test(script), "no selected service is only a warning");
+    assert.match(script, /^try_step "enable user services \([^)]*pipewire[^)]*\)" systemctl --user enable --now /m, "selected user services are failures");
     assert.ok(script.includes('warn_step "pacman ParallelDownloads tweak" sudo sed -i'));
     assert.ok(script.includes('try_step "baseline dotfiles copy" cp -r'));
 
