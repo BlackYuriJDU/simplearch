@@ -83,13 +83,13 @@ export function generateInstallScript(options: ScriptEngineOptions): string {
   let gpuDriverInstallCode = "";
   if (selectedGpu === "gpu-intel") {
     gpuDriverInstallCode = `log_info "Installing Intel Graphics Stack (Mesa + Vulkan + Media Driver)..."
-sudo pacman -S --needed --noconfirm mesa vulkan-intel intel-media-driver libva-intel-driver || true`;
+try_step "Intel GPU driver install" sudo pacman -S --needed --noconfirm mesa vulkan-intel intel-media-driver libva-intel-driver`;
   } else if (selectedGpu === "gpu-amd") {
     gpuDriverInstallCode = `log_info "Installing AMD Radeon Graphics Stack (AMDGPU + RADV Vulkan + VA-API)..."
-sudo pacman -S --needed --noconfirm mesa vulkan-radeon libva-mesa-driver mesa-vdpau || true`;
+try_step "AMD GPU driver install" sudo pacman -S --needed --noconfirm mesa vulkan-radeon libva-mesa-driver mesa-vdpau`;
   } else if (selectedGpu === "gpu-nvidia-dkms") {
     gpuDriverInstallCode = `log_info "Installing NVIDIA Proprietary DKMS Drivers..."
-sudo pacman -S --needed --noconfirm nvidia-dkms nvidia-utils nvidia-settings linux-headers || true
+try_step "NVIDIA DKMS driver install" sudo pacman -S --needed --noconfirm nvidia-dkms nvidia-utils nvidia-settings linux-headers
 
 # Ingest Wayland environment variables for NVIDIA
 sudo mkdir -p /etc/environment.d
@@ -101,7 +101,7 @@ NVD_BACKEND=direct
 EOF`;
   } else if (selectedGpu === "gpu-nvidia-open") {
     gpuDriverInstallCode = `log_info "Installing NVIDIA Open Kernel Module Drivers..."
-sudo pacman -S --needed --noconfirm nvidia-open-dkms nvidia-utils linux-headers || true
+try_step "NVIDIA open driver install" sudo pacman -S --needed --noconfirm nvidia-open-dkms nvidia-utils linux-headers
 
 # Ingest Wayland environment variables for NVIDIA
 sudo mkdir -p /etc/environment.d
@@ -113,11 +113,11 @@ NVD_BACKEND=direct
 EOF`;
   } else if (selectedGpu === "gpu-vm-virtio") {
     gpuDriverInstallCode = `log_info "Installing Virtual Machine Guest Drivers (SPICE & QEMU Agent)..."
-sudo pacman -S --needed --noconfirm mesa xf86-video-vmware spice-vdagent qemu-guest-agent || true
-sudo systemctl enable --now spice-vdagent qemu-guest-agent || true`;
+try_step "VM guest driver install" sudo pacman -S --needed --noconfirm mesa xf86-video-vmware spice-vdagent qemu-guest-agent
+try_step "VM guest agents enable" sudo systemctl enable --now spice-vdagent qemu-guest-agent`;
   } else {
     gpuDriverInstallCode = `log_info "Installing Generic Mesa Software Rasterizer..."
-sudo pacman -S --needed --noconfirm mesa || true`;
+try_step "Mesa driver install" sudo pacman -S --needed --noconfirm mesa`;
   }
 
   // Mode 4: Ancient Hardware Optimizations
@@ -134,7 +134,7 @@ sudo tee /etc/systemd/zram-generator.conf.d/simplearch-ancient.conf > /dev/null 
 zram-size = ram / 2
 compression-algorithm = lz4
 EOF
-sudo systemctl restart systemd-zram-setup@zram0.service || true
+try_step "zram swap restart" sudo systemctl restart systemd-zram-setup@zram0.service
 `;
   }
 
@@ -184,6 +184,31 @@ log_ok()      { echo -e "\${GREEN}\${BOLD}[✓]\${NC} \$1"; }
 log_warn()    { echo -e "\${YELLOW}\${BOLD}[!]\${NC} \$1"; }
 log_err()     { echo -e "\${RED}\${BOLD}[✗]\${NC} \$1"; }
 
+# Steps that may fail without stopping the run. A failure is recorded, not
+# discarded: try_step failures make the script exit non-zero at the end,
+# warn_step failures are only listed. Everything else still stops the run
+# through set -e.
+FAILED_STEPS=()
+WARNED_STEPS=()
+try_step() {
+  local name="\$1"; shift
+  local rc=0
+  "\$@" || rc=\$?
+  if [ "\$rc" -ne 0 ]; then
+    FAILED_STEPS+=("\$name (exit \$rc)")
+    log_err "Step failed: \$name (exit \$rc). Continuing; see the summary at the end."
+  fi
+}
+warn_step() {
+  local name="\$1"; shift
+  local rc=0
+  "\$@" || rc=\$?
+  if [ "\$rc" -ne 0 ]; then
+    WARNED_STEPS+=("\$name (exit \$rc)")
+    log_warn "Optional step did not succeed: \$name (exit \$rc)."
+  fi
+}
+
 # ------------------------------------------------------------------------------
 # Phase 1: Environment & Sanity Checks
 # ------------------------------------------------------------------------------
@@ -209,7 +234,8 @@ log_ok "Non-destructive backup directory ready: \$BACKUP_DIR"
 # Phase 2: Pacman Performance & Mirror Sync
 # ------------------------------------------------------------------------------
 log_info "Configuring pacman parallel downloads..."
-sudo sed -i 's/^#ParallelDownloads = [0-9]*/ParallelDownloads = 5/' /etc/pacman.conf || true
+# A speed tweak only: if it fails, installs still work, so it is a warning.
+warn_step "pacman ParallelDownloads tweak" sudo sed -i 's/^#ParallelDownloads = [0-9]*/ParallelDownloads = 5/' /etc/pacman.conf
 sudo pacman -Sy --noconfirm
 
 # ------------------------------------------------------------------------------
@@ -273,7 +299,7 @@ TEMP_DOTS=\$(mktemp -d)
 log_info "Fetching baseline configurations from repository..."
 if git clone --depth=1 https://github.com/haw/dotfiles.git "\$TEMP_DOTS/dots" 2>/dev/null; then
   log_ok "Baseline configs downloaded."
-  cp -r "\$TEMP_DOTS/dots/.config/"* "\$HOME/.config/" 2>/dev/null || true
+  try_step "baseline dotfiles copy" cp -r "\$TEMP_DOTS/dots/.config/"* "\$HOME/.config/"
   rm -rf "\$TEMP_DOTS"
 else
   log_warn "Dotfiles repository unavailable. Creating standard local config skeletons."
@@ -283,12 +309,17 @@ fi
 # Phase 8: System & User Services Activation
 # ------------------------------------------------------------------------------
 log_info "Enabling system services..."
-${sortedSystemServices.map((svc) => `sudo systemctl enable ${svc} 2>/dev/null || true`).join("\n")}
+# Warnings, not failures: a unit can be missing (renamed upstream, or its
+# package did not install) and the rest of the system still works. Each
+# one is still named in the end-of-run summary.
+${sortedSystemServices.map((svc) => `warn_step "enable ${svc}" sudo systemctl enable ${svc}`).join("\n")}
 
 ${
   sortedUserServices.length > 0
     ? `log_info "Enabling user-level services..."
-systemctl --user enable --now ${sortedUserServices.join(" ")} 2>/dev/null || true`
+# A warning: the user bus is absent in a TTY/chroot session; the units
+# can be enabled after the first graphical login.
+warn_step "enable user services (${sortedUserServices.join(" ")})" systemctl --user enable --now ${sortedUserServices.join(" ")}`
     : ""
 }
 
@@ -310,6 +341,22 @@ cat << 'CHEATSHEET' > "\$HOME/.config/simplearch/cheatsheet.txt"
 ================================================================================
 Press Super + Q to dismiss this cheat-sheet.
 CHEATSHEET
+
+# ------------------------------------------------------------------------------
+# Step summary: never report success on a half-configured system
+# ------------------------------------------------------------------------------
+if [ \${#WARNED_STEPS[@]} -gt 0 ]; then
+  echo ""
+  log_warn "Optional steps that did not succeed (\${#WARNED_STEPS[@]}):"
+  for step in "\${WARNED_STEPS[@]}"; do log_warn "  - \$step"; done
+fi
+if [ \${#FAILED_STEPS[@]} -gt 0 ]; then
+  echo ""
+  log_err "SimpleArch finished with \${#FAILED_STEPS[@]} failed step(s):"
+  for step in "\${FAILED_STEPS[@]}"; do log_err "  - \$step"; done
+  log_err "The system is only partly configured. Fix the steps above and run the script again."
+  exit 1
+fi
 
 # ------------------------------------------------------------------------------
 # Phase 10: Installation Complete!

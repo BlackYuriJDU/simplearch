@@ -887,3 +887,115 @@ describe("per-token source bundles (extraPackages)", () => {
     );
   });
 });
+
+describe("generated script records step failures (#37)", () => {
+  const GPU_CHOICES = [
+    "gpu-intel",
+    "gpu-amd",
+    "gpu-nvidia-dkms",
+    "gpu-nvidia-open",
+    "gpu-vm-virtio",
+    "gpu-generic-skip",
+  ];
+
+  function scriptFor(gpuDriver: string, mode = "mode-2-minimal-recommended") {
+    return generateInstallScript({
+      manifest: {
+        timestamp: Date.now(),
+        mode,
+        gpuDriver,
+        aurHelper: "paru",
+        selections: {
+          "installation-mode": [mode],
+          "gpu-driver": [gpuDriver],
+          "compositor-wm": ["hyprland"],
+          "audio-stack": ["pipewire-wireplumber"],
+          "display-manager": ["sddm"],
+        },
+      },
+      catalog: getAllCategories(),
+    });
+  }
+
+  it("has no bare `|| true` left, for every GPU choice and the ancient-hardware mode", () => {
+    for (const gpu of GPU_CHOICES) {
+      const script = scriptFor(gpu);
+      assert.ok(!script.includes("|| true"), `${gpu}: a bare || true is still masking a failure`);
+      assert.match(script, /^try_step "[^"]+" sudo pacman -S --needed --noconfirm /m, `${gpu}: GPU install must be a try_step`);
+    }
+    const ancient = scriptFor("gpu-generic-skip", "mode-4-ancient-hardware");
+    assert.ok(!ancient.includes("|| true"));
+    assert.ok(ancient.includes('try_step "zram swap restart" sudo systemctl restart systemd-zram-setup@zram0.service'));
+  });
+
+  it("records service enables and the pacman tweak as warnings, and exits 1 on any failed step", () => {
+    const script = scriptFor("gpu-vm-virtio");
+    assert.ok(script.includes("FAILED_STEPS=()") && script.includes("WARNED_STEPS=()"));
+    assert.ok(script.includes('try_step "VM guest agents enable" sudo systemctl enable --now spice-vdagent qemu-guest-agent'));
+    assert.match(script, /^warn_step "enable [^"]+" sudo systemctl enable \S+$/m, "system services are warnings");
+    assert.match(script, /^warn_step "enable user services \([^)]*pipewire[^)]*\)" systemctl --user enable --now /m, "user services are a warning");
+    assert.ok(script.includes('warn_step "pacman ParallelDownloads tweak" sudo sed -i'));
+    assert.ok(script.includes('try_step "baseline dotfiles copy" cp -r'));
+
+    // The summary comes before the success banner and exits non-zero.
+    const summary = script.indexOf("if [ ${#FAILED_STEPS[@]} -gt 0 ]; then");
+    const banner = script.indexOf("Installation Finished Successfully");
+    assert.ok(summary > 0 && banner > summary, "failure summary must run before the success banner");
+    assert.ok(/FAILED_STEPS\[@\]\} -gt 0 \]; then[\s\S]*?exit 1\nfi/.test(script));
+  });
+
+  it("runs: a failing try_step makes the script exit 1 and names the step; warnings alone exit 0", () => {
+    const script = scriptFor("gpu-intel");
+    const helpers = script.slice(script.indexOf("BOLD="), script.indexOf("# Phase 1:"));
+    const summaryStart = script.indexOf("# Step summary");
+    const summary = script.slice(
+      script.lastIndexOf("# ---", summaryStart),
+      script.indexOf("# Phase 10:")
+    );
+    assert.ok(helpers.includes("try_step()") && summary.includes("exit 1"));
+
+    const run = (steps: string) => {
+      const file = `/tmp/test_script_steps_${process.pid}_${Date.now()}.sh`;
+      fs.writeFileSync(
+        file,
+        `set -euo pipefail\n${helpers}\n${steps}\n${summary}\necho "REACHED-END"\n`,
+        "utf8"
+      );
+      try {
+        return { code: 0, out: execSync(`bash ${file}`, { encoding: "utf8" }) };
+      } catch (error) {
+        const e = error as { status: number; stdout: string };
+        return { code: e.status, out: e.stdout };
+      } finally {
+        fs.unlinkSync(file);
+      }
+    };
+
+    const failed = run('try_step "dummy driver install" false\nwarn_step "enable dummy.service" sh -c "exit 3"\ntry_step "dummy ok" true');
+    assert.equal(failed.code, 1, failed.out);
+    assert.ok(failed.out.includes("dummy driver install (exit 1)"), failed.out);
+    assert.ok(failed.out.includes("enable dummy.service (exit 3)"), failed.out);
+    assert.ok(!failed.out.includes("REACHED-END"), "must stop before the success banner");
+
+    const warnedOnly = run('warn_step "enable dummy.service" false\ntry_step "dummy ok" true');
+    assert.equal(warnedOnly.code, 0, warnedOnly.out);
+    assert.ok(warnedOnly.out.includes("enable dummy.service (exit 1)"));
+    assert.ok(warnedOnly.out.includes("REACHED-END"));
+
+    const clean = run('try_step "dummy ok" true');
+    assert.equal(clean.code, 0);
+    assert.ok(!clean.out.includes("failed step"));
+  });
+
+  it("still passes bash -n for every GPU choice", () => {
+    for (const gpu of GPU_CHOICES) {
+      const file = `/tmp/test_script_gpu_${gpu}_${Date.now()}.sh`;
+      fs.writeFileSync(file, scriptFor(gpu), "utf8");
+      try {
+        execSync(`bash -n ${file}`);
+      } finally {
+        fs.unlinkSync(file);
+      }
+    }
+  });
+});
