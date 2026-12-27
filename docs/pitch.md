@@ -59,7 +59,7 @@ Claim-by-claim against current state (catalog 137 entries / 130 package pages, 2
       details.json overlay deferred, R2 trigger-based, videos embed-only decision.
 - [ ] Know what fits together — dependsOn gating exists in UI only; generator
       ignores it (2026-12-27 script review). No conflict/compatibility data model.
-- [x] One script installs what you picked — exists, but script-review fix batch
+- [ ] One script installs what you picked — exists, but script-review fix batch
       (dotfiles clone, token sources, modes) must land before pitching it.
 - [ ] Choose your configs / Default / community configs — designed
       (design-decisions.md), unbuilt; backup/rollback prerequisite also unbuilt.
@@ -67,6 +67,9 @@ Claim-by-claim against current state (catalog 137 entries / 130 package pages, 2
 - [ ] Combos — designed, unbuilt (depends on config variants).
 - [x] Share your build in one link — live (?c=v1.… URLs); mobile layout repaired.
 - [x] Illustrated archinstall guide — live.
+- [ ] Old hardware mode — Mode 4 configures zram without installing
+      zram-generator, and there is no X11/lightweight enforcement
+      (2026-12-27 script review).
 - [x] Submit your tool / resubmit after rejection — issue forms live in
       simplearch-content (Add/Edit/Request removal).
 - [ ] Automated checks flag stale packages/dead links — Phase 2, trigger-gated,
