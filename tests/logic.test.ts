@@ -1000,3 +1000,11 @@ describe("generated script records step failures (#37)", () => {
     }
   });
 });
+
+
+it("keeps contributor docs free of hard-coded test totals", () => {
+  for (const file of ["README.md", "CONTRIBUTING.md"]) {
+    const text = fs.readFileSync(path.resolve(file), "utf8");
+    assert.doesNotMatch(text, /\b\d+(?:\s*\/\s*\d+)?\s+(?:(?:unit|passing)\s+)?tests\b/i, file);
+  }
+});

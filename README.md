@@ -35,7 +35,7 @@ No install needed — it runs in the browser and generates a shell script for yo
 
 ## Status
 
-Live at [simplearch.live](https://simplearch.live) and in active development. Merges to `main` auto-deploy to Cloudflare Pages via GitHub Actions. The catalog currently defines 42 categories / 137 packages; catalog compilation, dependency gating, script generation, and the Cloudflare Pages Functions are covered by the test suite (`npm test`, 10 tests). Young project (package version 0.1.0): expect rough edges, and always review a generated script before running it on real hardware. Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the [`good first issue`](https://github.com/snowfox-rubait/simplearch/labels/good%20first%20issue) label.
+Live at [simplearch.live](https://simplearch.live) and in active development. Merges to `main` auto-deploy to Cloudflare Pages via GitHub Actions. The catalog currently defines 42 categories / 137 packages; catalog compilation, dependency gating, script generation, and the Cloudflare Pages Functions are covered by the test suite (`npm test`). Young project (package version 0.1.0): expect rough edges, and always review a generated script before running it on real hardware. Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the [`good first issue`](https://github.com/snowfox-rubait/simplearch/labels/good%20first%20issue) label.
 
 ## Screenshots
 
@@ -84,7 +84,7 @@ simplearch/
 ├── scripts/
 │   └── compile-catalog.mjs            # Compiles simplearch-content categories/*.json -> src/data/catalog.json
 ├── tests/
-│   └── logic.test.ts                  # Automated unit test suite (10/10 tests)
+│   └── logic.test.ts                  # Automated unit test suite
 └── src/                               # Layer 2: Next.js Interactive Selector & Script Engine
     ├── types/catalog.ts               # Manifest, category, package TypeScript schemas
     ├── context/CatalogContext.tsx     # State management, presets, and edge generator

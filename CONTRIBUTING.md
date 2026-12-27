@@ -41,7 +41,7 @@ All scripts are defined in `package.json`:
 | `npm run dev` | Dev server (`predev` recompiles the catalog first) |
 | `npm test` | Unit tests: `tsx --test tests/logic.test.ts` — catalog compilation, dependency gating, script generation, Pages Functions manifest flow |
 | `npm run build` | Production static export to `out/` (`prebuild` recompiles the catalog; `postbuild` copies the guide into `out/guides/`) |
-| `npm run lint` | ESLint (`eslint.config.mjs`, Next.js core-web-vitals + TypeScript). **Currently failing on `main`** — see issue #9; don't add new lint errors in files you touch |
+| `npm run lint` | ESLint (`eslint.config.mjs`, Next.js core-web-vitals + TypeScript). Run it before opening a PR |
 | `npm start` | Serve a production build with Next.js (not how production is deployed; see below) |
 
 ## The catalog is file-driven — and lives in simplearch-content
@@ -64,7 +64,7 @@ Match the existing code; there is no formatter config beyond ESLint:
 ## Pull requests
 
 1. Branch from `main`, keep the PR to one logical change, and link the issue it addresses (`Fixes #N`) if there is one.
-2. Before opening: `npm test` passes, `npm run build` passes. Run `npm run lint` and don't introduce new errors (pre-existing failures are tracked in issue #9).
+2. Before opening: `npm test` passes, `npm run build` passes. Run `npm run lint` to check your changes.
 3. UI changes: include a screenshot (before/after if it's a visual change) and describe how you verified it in a real browser, including keyboard-only use for interactive elements.
 4. Script-generation or Functions changes: paste the relevant generated-script excerpt or test output in the PR so reviewers can see exactly what will run on a user's machine.
 5. Fill in the PR template checklist honestly; note anything you could not verify.
