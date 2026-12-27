@@ -5,6 +5,7 @@
 - [SIMPLEARC_FINDINGS.md](SIMPLEARC_FINDINGS.md) — master context, technical findings, resolved conflicts.
 - [simplearch-part2-idea.md](simplearch-part2-idea.md) — deferred Part 2 idea. Gated: start only after Part 1 ships.
 - [design-decisions.md](design-decisions.md) — living design-decisions log: proposals reviewed, accept/partial/reject verdicts, phased roadmap with promotion triggers.
+- [pitch.md](pitch.md) — aspirational launch pitch + readiness checklist; not postable until the checklist passes.
 - [../AGENTS.md](../AGENTS.md) — master agent briefing and architectural rules.
 - [../README.md](../README.md) — public repository overview.
 
