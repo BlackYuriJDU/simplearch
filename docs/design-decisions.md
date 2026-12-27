@@ -232,10 +232,21 @@ evidence, not enthusiasm.
   **shareable configuration URLs** (selections encoded in the link — the
   most viral feature a config builder can have, absent from all three
   proposals); optional `details.json` overlay schema.
+- [ ] **Token-existence CI check — immediate/next** (promoted out of
+  Phase 2, 2026-12-27; see competitor section and decision log): every
+  catalog token, including `extraPackages`, verified against the Arch
+  sync DBs (including `provides`) and the AUR RPC, scheduled and on
+  content PRs. Rationale: prevents the script-breaking dead/mislabelled
+  tokens found 2026-12-27 (`mesa-vdpau`, 8 AUR-only tokens labelled
+  repo, 4 dead AUR names); competitor standard practice (TuxMate);
+  cheap. Implementation is owned by the script-review fix batch, not
+  this doc change.
 - [ ] **Phase 2 — when package pages get traction** (impressions/clicks
-  in Search Console): automated CI verification — AUR/repo package
-  existence, link liveness, failures become issues; static contribution
-  form → prefilled GitHub issue.
+  in Search Console): automated CI verification — link liveness,
+  failures become issues; static contribution form → prefilled GitHub
+  issue. (AUR/repo package-existence verification was part of this item
+  until 2026-12-27, when it was promoted out of the trigger — see
+  above; the rest of Phase 2 stays trigger-gated.)
 - [ ] **Config-variants pilot** (may precede Phase 3): Hyprland /
   Waybar / Kitty, one curated variant each plus None, manifest +
   validator + script path proven, backup/rollback prerequisite landed;
@@ -501,6 +512,53 @@ display needs no inspector); the inspector toggle itself is Phase 3.
 
 ---
 
+## Competitor landscape (2026-12-27, via Claude, verified)
+
+Claude brought a competitor table; claims were checked before recording
+(TuxMate and ricetheme verified live 2026-12-27). One correction:
+TuxMate's verifier checks the Arch `.db` and AUR RPC directly — it does
+not use Repology. For an Arch-only catalog the direct check is also the
+right one: authoritative, and it resolves `provides`.
+
+| Project | What overlaps | What it lacks |
+|---|---|---|
+| TuxMate (`abusoww/tuxmate`) | Cross-distro pick-apps → inspectable install script; 276 verified apps across 11 ecosystems, including a dedicated ricing category; automated package verification against distro indexes (Arch `.db` + AUR RPC for Arch) | A general app installer: no ricing-depth discovery, no compatibility data, no per-tool media. Script generation done well, discovery shallow |
+| ricetheme toolkit | Ricing toolkit with compatibility tips in prose; palette Generator exporting theme files | Small picks (5 compositors, 6 bar/launcher/notification tools); no install path, no catalog breadth. SimpleArch's 137 entries already dwarf it — the gap is media per entry, not coverage |
+| Linux Switch gallery | Visual place to find desktops and tools | Aimed at finding a desktop to copy, not building your own pick |
+| awesome-linux-ricing | Broad curated list of tools and resources | A list: no comparing, no installing |
+| HyDE, ML4W, Omarchy | Get a new user to a good-looking desktop fast | Mostly someone else's choices |
+
+### Conclusion: the moat is media + compatibility data
+
+SimpleArch's angle is the combination nobody in the table has:
+**discover → see it → check what works together → install your own
+pick.** "Another install script generator" does not stand out — TuxMate
+already does that well, so script generation is table stakes, not the
+differentiator. The moat is the **media and compatibility data**, which
+are exactly the two things SimpleArch does not have yet. Build those
+first. (The desktop simulator was already dropped from the pitch at
+rubait's direction 2026-12-27, so "before the simulator" is moot —
+media and compatibility are simply next.) This matches the positioning
+recorded in `docs/pitch.md`: discovery/comparison is the main job,
+configs are secondary and opt-in.
+
+Compatibility-model warning: do **not** build a hand-maintained pairwise
+compatibility matrix — that is the metadata-rot trap rejected earlier in
+this doc, in a new shape; pairwise claims rot immediately. The
+tractable version is derived: session/protocol tags (Wayland / X11 /
+both), category `dependsOn` enforced in the generator (already in the
+script-review fix batch), and explicit conflicts only where real (two
+notification daemons, two compositors). Tags are cheap to contribute and
+hard to get stale.
+
+Roadmap consequence: the token-existence CI check is promoted out of
+Phase 2's evidence trigger to immediate/next (see roadmap above).
+Claude independently arriving at "borrow TuxMate's verifier" is further
+evidence it is standard practice, and the 2026-12-27 script review
+showed the failure class is live in the catalog today. The rest of
+Phase 2 (link liveness, static prefilled-issue form) stays
+trigger-gated.
+
 ## Decision log
 
 Append dated entries here as verdicts change or triggers fire.
@@ -581,3 +639,20 @@ Append dated entries here as verdicts change or triggers fire.
   out to be in Arch extra, so podman is a same-source repo bundle.
   Whole-script regression test pins pipewire+blueman tokens and
   bluetooth.service enable; live script grep verified.
+
+- **2026-12-27** — Competitor landscape reviewed (via Claude, verified;
+  section above): TuxMate, ricetheme, Linux Switch gallery,
+  awesome-linux-ricing, HyDE/ML4W/Omarchy. Conclusion accepted: script
+  generation is table stakes (TuxMate), the moat is media +
+  compatibility data, neither built yet; compatibility must be derived
+  (session/protocol tags + `dependsOn` enforcement + explicit real
+  conflicts), never a hand-maintained pairwise matrix. Correction
+  recorded: TuxMate verifies against Arch `.db` + AUR RPC directly, not
+  Repology. Roadmap change at rubait's direction: token-existence CI
+  check (every catalog token incl. `extraPackages` vs Arch sync DBs
+  incl. `provides` + AUR RPC, scheduled + on content PRs) promoted out
+  of Phase 2's evidence trigger to immediate/next — rationale:
+  script-breaking dead/mislabelled tokens found the same day
+  (`mesa-vdpau`, 8 AUR-only labelled repo, 4 dead AUR), competitor
+  standard practice, cheap. Rest of Phase 2 stays trigger-gated.
+  Doc-only change; implementation owned by the script-review fix batch.
