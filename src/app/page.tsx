@@ -19,12 +19,12 @@ const faqs = [
   {
     question: "What can I choose in the selector?",
     answer:
-      "The catalog currently spans 42 categories and 137 packages: installation mode, GPU drivers, display protocol, compositor or desktop environment, status bar, launcher, terminal, audio, packages, services and dotfiles, each with pros and cons. Start from the recommended defaults or clear everything and choose à la carte.",
+      "The catalog currently spans 42 categories and 136 packages: installation mode, GPU drivers, display protocol, compositor or desktop environment, status bar, launcher, terminal, audio, packages, services and dotfiles, each with pros and cons. Start from the recommended defaults or clear everything and choose à la carte.",
   },
   {
     question: "Is the generated script safe to run without reading it?",
     answer:
-      "No — read it first. The script installs packages, enables services and writes dotfiles (keeping .bak backups of files it replaces). SimpleArch is a young project (version 0.1.0), so expect rough edges and review the generated script before running it on real hardware.",
+      "No — read it first. The script installs packages and enables services. SimpleArch is a young project (version 0.1.0), so expect rough edges and review the generated script before running it on real hardware.",
   },
 ];
 
@@ -47,7 +47,7 @@ const structuredData = [
     },
     featureList: [
       "Visual archinstall walkthrough prescribing the Minimal profile",
-      "Post-install selector across 42 categories and 137 packages",
+      "Post-install selector across 42 categories and 136 packages",
       "GPU driver setup for Intel, AMD, NVIDIA and virtual machines",
       "Generated POSIX shell setup script, downloadable or via a 24-hour curl link",
     ],
@@ -139,7 +139,7 @@ export default function Home() {
                 2. Pick your setup
               </p>
               <p className="mt-2 text-sm leading-relaxed">
-                Use the selector above: 42 categories and 137 packages, each
+                Use the selector above: 42 categories and 136 packages, each
                 with pros and cons. Start from the recommended defaults or
                 clear everything and choose à la carte.
               </p>
@@ -153,7 +153,7 @@ export default function Home() {
                 or use the one-line curl command (hosted copy expires in 24
                 hours). Read the script before running it on your new Arch
                 system — it installs packages, enables services and writes
-                dotfiles with .bak backups.
+                enables services.
               </p>
             </li>
           </ol>
