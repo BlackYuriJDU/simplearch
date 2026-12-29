@@ -1,5 +1,5 @@
 import { Category, SelectionManifest } from "../types/catalog";
-import { pruneInvalidSelections } from "./catalogLoader";
+import { resolveSelections } from "./catalogLoader";
 import { isInstallablePackage } from "./installable";
 import { aurPackageNames, repoPackageNames } from "./packageTokens";
 
@@ -10,7 +10,10 @@ export interface ScriptEngineOptions {
 
 export function generateInstallScript(options: ScriptEngineOptions): string {
   const { manifest, catalog } = options;
-  const cleanSelections = pruneInvalidSelections(manifest.selections || {}, catalog);
+  // Pruned, single-select enforced and dependsOn gating applied: see
+  // resolveSelections. The UI hides gated categories, but the API and
+  // ?c= URLs bypass the UI, so the generator applies the rules itself.
+  const cleanSelections = resolveSelections(manifest.selections || {}, catalog);
 
   const timestamp = new Date(manifest.timestamp || Date.now()).toISOString();
 

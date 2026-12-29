@@ -57,8 +57,8 @@ Claim-by-claim against current state (catalog 137 entries / 130 package pages, 2
       entries today. Update the number at posting time, or grow the catalog.
 - [ ] Screenshots/videos for every package — no per-package media yet;
       details.json overlay deferred, R2 trigger-based, videos embed-only decision.
-- [ ] Know what fits together — dependsOn gating exists in UI only; generator
-      ignores it (2026-12-27 script review). No conflict/compatibility data model.
+- [ ] Know what fits together — dependsOn gating and single-select are enforced
+      in the UI and in the generator (#47). No conflict/compatibility data model.
 - [ ] One script installs what you picked — exists, but script-review fix batch
       (dotfiles clone, token sources, modes) must land before pitching it.
 - [ ] Choose your configs / Default / community configs — designed
