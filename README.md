@@ -31,11 +31,11 @@ No install needed — it runs in the browser and generates a shell script for yo
 1. **Installing Arch first?** Follow the [pre-install guide](https://simplearch.live/guides/simplearch-guide/), which walks through the official `archinstall` with the **Minimal** profile, step by step with screenshots.
 2. **Pick your setup** in the [selector](https://simplearch.live): 42 categories (installation mode, GPU drivers, compositor/DE, bar, launcher, terminal, audio, and more), each package with pros/cons. Start from the recommended defaults or clear everything and choose à la carte.
 3. **Generate the script.** You get a one-line `curl … | bash` command for a bare TTY (hosted on Cloudflare KV, expires in 24 hours) and/or a downloadable `simplearch-install.sh`.
-4. **Read the script before running it** on your machine — it installs packages, enables services, and writes dotfiles (with `.bak` backups). Then run it on the fresh Arch install.
+4. **Read the script before running it** on your machine — it installs packages and enables services. Then run it on the fresh Arch install.
 
 ## Status
 
-Live at [simplearch.live](https://simplearch.live) and in active development. Merges to `main` auto-deploy to Cloudflare Pages via GitHub Actions. The catalog currently defines 42 categories / 137 packages; catalog compilation, dependency gating, script generation, and the Cloudflare Pages Functions are covered by the test suite (`npm test`). Young project (package version 0.1.0): expect rough edges, and always review a generated script before running it on real hardware. Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the [`good first issue`](https://github.com/snowfox-rubait/simplearch/labels/good%20first%20issue) label.
+Live at [simplearch.live](https://simplearch.live) and in active development. Merges to `main` auto-deploy to Cloudflare Pages via GitHub Actions. The catalog currently defines 42 categories / 136 packages; catalog compilation, dependency gating, script generation, and the Cloudflare Pages Functions are covered by the test suite (`npm test`). Young project (package version 0.1.0): expect rough edges, and always review a generated script before running it on real hardware. Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the [`good first issue`](https://github.com/snowfox-rubait/simplearch/labels/good%20first%20issue) label.
 
 ## Screenshots
 
@@ -49,7 +49,7 @@ Both captured headlessly from the live site on 2026-12-17.
 
 SimpleArch is a dual-layer platform for Arch Linux providing:
 1. **Interactive Pre-Install Guide:** Step-by-step visual guidance through official `archinstall` (prescribing the **Minimal** profile for clean desktop ownership).
-2. **Post-Install Web Selector & Script Generator:** An à la carte catalog across 42 categories generating a single, safe post-install shell script that automates GPU driver setup, bootstraps an AUR helper, installs packages, pulls modular baseline dotfiles, and displays a first-boot keybinding cheat-sheet.
+2. **Post-Install Web Selector & Script Generator:** An à la carte catalog across 42 categories generating a single, safe post-install shell script that automates GPU driver setup, bootstraps an AUR helper, installs packages and displays a first-boot keybinding cheat-sheet.
 
 ---
 
@@ -61,7 +61,6 @@ SimpleArch is a dual-layer platform for Arch Linux providing:
   - **Mode 3: Replace Existing Profile:** Swaps conflicting display managers and desktops.
   - **Mode 4: Ancient Hardware Mode:** Specialized for legacy dual-core CPUs, non-Vulkan iGPUs, and $\le$4GB RAM (pure X11, `lz4` zram, no Plymouth).
 - **GPU Driver Resolution:** Because `archinstall` Minimal includes no display drivers, SimpleArch detects and installs the complete graphics stack for Intel, AMD, NVIDIA (DKMS or Open), or Virtual Machines.
-- **Safe, Non-Destructive Dotfiles:** Baseline configs pulled from Haw's modular GitHub repo with automatic `.bak1`, `.bak2` backups.
 - **Headless TTY Delivery:** Client-side script generation with instant copy-paste here-doc or downloadable `.sh` for bare Arch consoles without a web browser.
 - **Decentralized Contributor Workflow:** Community members submit new packages in the [simplearch-content](https://github.com/snowfox-rubait/simplearch-content) repo, following its `package-template/`: copy `metadata.json` (one `PackageItem`) into the right `categories/*.json` file and submit a PR there (or attach the filled template to a GitHub Issue). Merging content auto-redeploys this site.
 

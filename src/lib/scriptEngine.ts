@@ -79,45 +79,36 @@ export function generateInstallScript(options: ScriptEngineOptions): string {
     }
   }
 
-  // GPU Driver Stack generation
-  let gpuDriverInstallCode = "";
+  // GPU driver packages come from the catalog tokens of the selected
+  // gpu-driver entry and install with the rest of the repo packages in
+  // Phase 5 — single source, no hardcoded Phase 3 list to drift from
+  // the catalog (2026-12-29 hotfix: mesa-vdpau / xf86-video-vmware had
+  // no repo provider and aborted installs). Only the non-package
+  // behaviour stays here: NVIDIA Wayland env vars, VM guest agents.
+  const nvidiaEnvCode = `
+# Ingest Wayland environment variables for NVIDIA
+sudo mkdir -p /etc/environment.d
+sudo tee /etc/environment.d/10-nvidia.conf > /dev/null << 'EOF'
+LIBVA_DRIVER_NAME=nvidia
+GBM_BACKEND=nvidia-drm
+__GLX_VENDOR_LIBRARY_NAME=nvidia
+NVD_BACKEND=direct
+EOF`;
+  let gpuDriverCode = "";
+  let gpuPostInstallCode = "";
   if (selectedGpu === "gpu-intel") {
-    gpuDriverInstallCode = `log_info "Installing Intel Graphics Stack (Mesa + Vulkan + Media Driver)..."
-try_step "Intel GPU driver install" sudo pacman -S --needed --noconfirm mesa vulkan-intel intel-media-driver libva-intel-driver`;
+    gpuDriverCode = `log_info "Intel Graphics Stack (Mesa + Vulkan + Media Driver) installs with the repository packages below."`;
   } else if (selectedGpu === "gpu-amd") {
-    gpuDriverInstallCode = `log_info "Installing AMD Radeon Graphics Stack (AMDGPU + RADV Vulkan + VA-API)..."
-try_step "AMD GPU driver install" sudo pacman -S --needed --noconfirm mesa vulkan-radeon libva-mesa-driver mesa-vdpau`;
+    gpuDriverCode = `log_info "AMD Radeon Graphics Stack (AMDGPU + RADV Vulkan + VA-API) installs with the repository packages below."`;
   } else if (selectedGpu === "gpu-nvidia-dkms") {
-    gpuDriverInstallCode = `log_info "Installing NVIDIA Proprietary DKMS Drivers..."
-try_step "NVIDIA DKMS driver install" sudo pacman -S --needed --noconfirm nvidia-dkms nvidia-utils nvidia-settings linux-headers
-
-# Ingest Wayland environment variables for NVIDIA
-sudo mkdir -p /etc/environment.d
-sudo tee /etc/environment.d/10-nvidia.conf > /dev/null << 'EOF'
-LIBVA_DRIVER_NAME=nvidia
-GBM_BACKEND=nvidia-drm
-__GLX_VENDOR_LIBRARY_NAME=nvidia
-NVD_BACKEND=direct
-EOF`;
+    gpuDriverCode = `log_info "NVIDIA DKMS drivers install with the repository packages below."${nvidiaEnvCode}`;
   } else if (selectedGpu === "gpu-nvidia-open") {
-    gpuDriverInstallCode = `log_info "Installing NVIDIA Open Kernel Module Drivers..."
-try_step "NVIDIA open driver install" sudo pacman -S --needed --noconfirm nvidia-open-dkms nvidia-utils linux-headers
-
-# Ingest Wayland environment variables for NVIDIA
-sudo mkdir -p /etc/environment.d
-sudo tee /etc/environment.d/10-nvidia.conf > /dev/null << 'EOF'
-LIBVA_DRIVER_NAME=nvidia
-GBM_BACKEND=nvidia-drm
-__GLX_VENDOR_LIBRARY_NAME=nvidia
-NVD_BACKEND=direct
-EOF`;
+    gpuDriverCode = `log_info "NVIDIA Open Kernel Module drivers install with the repository packages below."${nvidiaEnvCode}`;
   } else if (selectedGpu === "gpu-vm-virtio") {
-    gpuDriverInstallCode = `log_info "Installing Virtual Machine Guest Drivers (SPICE & QEMU Agent)..."
-try_step "VM guest driver install" sudo pacman -S --needed --noconfirm mesa xf86-video-vmware spice-vdagent qemu-guest-agent
-try_step "VM guest agents enable" sudo systemctl enable --now spice-vdagent qemu-guest-agent`;
+    gpuDriverCode = `log_info "Virtual Machine Guest Drivers (SPICE & QEMU Agent) install with the repository packages below."`;
+    gpuPostInstallCode = `try_step "VM guest agents enable" sudo systemctl enable --now spice-vdagent qemu-guest-agent`;
   } else {
-    gpuDriverInstallCode = `log_info "Installing Generic Mesa Software Rasterizer..."
-try_step "Mesa driver install" sudo pacman -S --needed --noconfirm mesa`;
+    gpuDriverCode = `log_info "Generic Mesa Software Rasterizer installs with the repository packages below."`;
   }
 
   // Mode 4: Ancient Hardware Optimizations
@@ -209,6 +200,9 @@ warn_step() {
   fi
 }
 
+# Everything below runs inside main(), called on the last line, so a
+# truncated download (curl | bash) cannot half-execute.
+main() {
 # ------------------------------------------------------------------------------
 # Phase 1: Environment & Sanity Checks
 # ------------------------------------------------------------------------------
@@ -225,10 +219,6 @@ if ! ping -c 1 archlinux.org &>/dev/null; then
 fi
 log_ok "Internet connection confirmed."
 
-# Initialize Non-Destructive Backup Directory
-BACKUP_DIR="\$HOME/.config/simplearch_backups/run_\$(date +%Y%m%d_%H%M%S)"
-mkdir -p "\$BACKUP_DIR"
-log_ok "Non-destructive backup directory ready: \$BACKUP_DIR"
 
 # ------------------------------------------------------------------------------
 # Phase 2: Pacman Performance & Mirror Sync
@@ -236,12 +226,12 @@ log_ok "Non-destructive backup directory ready: \$BACKUP_DIR"
 log_info "Configuring pacman parallel downloads..."
 # A speed tweak only: if it fails, installs still work, so it is a warning.
 warn_step "pacman ParallelDownloads tweak" sudo sed -i 's/^#ParallelDownloads = [0-9]*/ParallelDownloads = 5/' /etc/pacman.conf
-sudo pacman -Sy --noconfirm
+sudo pacman -Syu --noconfirm
 
 # ------------------------------------------------------------------------------
 # Phase 3: Hardware GPU Driver Stack
 # ------------------------------------------------------------------------------
-${gpuDriverInstallCode}
+${gpuDriverCode}
 ${mode4Code}
 # ------------------------------------------------------------------------------
 # Phase 4: AUR Helper Bootstrapping (${helperPackage})
@@ -277,36 +267,10 @@ ${sortedAurList.map((pkg) => `  ${pkg}`).join(" \\\n")}
 log_ok "AUR packages installed."`
     : `# No AUR packages requested.`
 }
+${gpuPostInstallCode}
 
 # ------------------------------------------------------------------------------
-# Phase 7: Baseline Dotfiles & Non-Destructive Backup
-# ------------------------------------------------------------------------------
-log_info "Setting up modular baseline configurations..."
-backup_and_link() {
-  local target="\$1"
-  if [ -e "\$target" ]; then
-    local rel_path="\${target#\$HOME/}"
-    local backup_target="\$BACKUP_DIR/\$rel_path"
-    mkdir -p "\$(dirname "\$backup_target")"
-    cp -r "\$target" "\$backup_target"
-    log_info "Backed up existing: \$target -> \$backup_target"
-  fi
-}
-
-mkdir -p "\$HOME/.config"
-
-TEMP_DOTS=\$(mktemp -d)
-log_info "Fetching baseline configurations from repository..."
-if git clone --depth=1 https://github.com/haw/dotfiles.git "\$TEMP_DOTS/dots" 2>/dev/null; then
-  log_ok "Baseline configs downloaded."
-  try_step "baseline dotfiles copy" cp -r "\$TEMP_DOTS/dots/.config/"* "\$HOME/.config/"
-  rm -rf "\$TEMP_DOTS"
-else
-  log_warn "Dotfiles repository unavailable. Creating standard local config skeletons."
-fi
-
-# ------------------------------------------------------------------------------
-# Phase 8: System & User Services Activation
+# Phase 7: System & User Services Activation
 # ------------------------------------------------------------------------------
 log_info "Enabling system services..."
 # Failures, not warnings: every service here comes from a package the
@@ -323,7 +287,7 @@ try_step "enable user services (${sortedUserServices.join(" ")})" systemctl --us
 }
 
 # ------------------------------------------------------------------------------
-# Phase 9: First-Boot Cheat-Sheet
+# Phase 8: First-Boot Cheat-Sheet
 # ------------------------------------------------------------------------------
 mkdir -p "\$HOME/.config/simplearch"
 cat << 'CHEATSHEET' > "\$HOME/.config/simplearch/cheatsheet.txt"
@@ -358,18 +322,20 @@ if [ \${#FAILED_STEPS[@]} -gt 0 ]; then
 fi
 
 # ------------------------------------------------------------------------------
-# Phase 10: Installation Complete!
+# Phase 9: Installation Complete!
 # ------------------------------------------------------------------------------
 echo ""
 echo -e "\${GREEN}\${BOLD}================================================================================\${NC}"
 echo -e "\${GREEN}\${BOLD}         SimpleArch Installation Finished Successfully!\${NC}"
 echo -e "\${GREEN}\${BOLD}================================================================================\${NC}"
 echo -e "Total Packages: \${CYAN}${sortedRepoList.length + sortedAurList.length}\${NC} (${sortedRepoList.length} repo, ${sortedAurList.length} AUR)"
-echo -e "Config Backups: \${YELLOW}\$BACKUP_DIR\${NC}"
 echo -e "Cheat-Sheet:    \${CYAN}\$HOME/.config/simplearch/cheatsheet.txt\${NC}"
 echo ""
 echo -e "\${BOLD}Ready to reboot into your newly configured system:\${NC}"
 echo -e "  \${CYAN}sudo reboot\${NC}"
 echo ""
+}
+
+main "\$@"
 `;
 }

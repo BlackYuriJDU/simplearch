@@ -304,11 +304,10 @@ it("keeps the package template in sync with the PackageItem schema", () => {
 
     // Assert script contents
     assert.ok(script.includes("Intel Graphics Stack"), "Script must configure Intel GPU stack");
-    assert.ok(script.includes("mesa vulkan-intel"), "Script must install mesa and vulkan-intel");
+    assert.ok(script.includes("vulkan-intel"), "Script must install vulkan-intel");
     assert.ok(script.includes("hyprland"), "Script must install hyprland");
     assert.ok(script.includes("waybar"), "Script must install waybar");
     assert.ok(script.includes("kitty"), "Script must install kitty");
-    assert.ok(script.includes("simplearch_backups"), "Script must configure non-destructive backups");
 
     // Validate bash syntax using bash -n
     const tmpFile = `/tmp/test_script_intel_${Date.now()}.sh`;
@@ -392,7 +391,7 @@ it("keeps the package template in sync with the PackageItem schema", () => {
       gpuDriver: "gpu-intel",
       aurHelper: "paru",
       selections: {
-        "status-bar": ["quickshell"] // quickshell is an AUR package
+        "status-bar": ["eww"] // eww is an AUR package
       }
     };
 
@@ -630,7 +629,7 @@ describe("package pages derivation", () => {
 
   it("derives one page per installable package, excluding concepts", () => {
     assert.equal(entries.length, totalPackages - 7);
-    assert.equal(entries.length, 130);
+    assert.equal(entries.length, 129); // asdcontrol removed 2026-12-29 (dead AUR token)
   });
 
   it("excludes exactly the known concept entries, deliberately", () => {
@@ -921,7 +920,7 @@ describe("generated script records step failures (#37)", () => {
     for (const gpu of GPU_CHOICES) {
       const script = scriptFor(gpu);
       assert.ok(!script.includes("|| true"), `${gpu}: a bare || true is still masking a failure`);
-      assert.match(script, /^try_step "[^"]+" sudo pacman -S --needed --noconfirm /m, `${gpu}: GPU install must be a try_step`);
+      assert.ok(!/try_step "[^"]*GPU[^"]*" sudo pacman/.test(script), `${gpu}: no hardcoded Phase 3 GPU pacman list`);
     }
     const ancient = scriptFor("gpu-generic-skip", "mode-4-ancient-hardware");
     assert.ok(!ancient.includes("|| true"));
@@ -936,7 +935,6 @@ describe("generated script records step failures (#37)", () => {
     assert.ok(!/^warn_step "enable /m.test(script), "no selected service is only a warning");
     assert.match(script, /^try_step "enable user services \([^)]*pipewire[^)]*\)" systemctl --user enable --now /m, "selected user services are failures");
     assert.ok(script.includes('warn_step "pacman ParallelDownloads tweak" sudo sed -i'));
-    assert.ok(script.includes('try_step "baseline dotfiles copy" cp -r'));
 
     // The summary comes before the success banner and exits non-zero.
     const summary = script.indexOf("if [ ${#FAILED_STEPS[@]} -gt 0 ]; then");
@@ -947,11 +945,11 @@ describe("generated script records step failures (#37)", () => {
 
   it("runs: a failing try_step makes the script exit 1 and names the step; warnings alone exit 0", () => {
     const script = scriptFor("gpu-intel");
-    const helpers = script.slice(script.indexOf("BOLD="), script.indexOf("# Phase 1:"));
+    const helpers = script.slice(script.indexOf("BOLD="), script.indexOf("main() {"));
     const summaryStart = script.indexOf("# Step summary");
     const summary = script.slice(
       script.lastIndexOf("# ---", summaryStart),
-      script.indexOf("# Phase 10:")
+      script.indexOf("# Phase 9:")
     );
     assert.ok(helpers.includes("try_step()") && summary.includes("exit 1"));
 
@@ -1001,6 +999,63 @@ describe("generated script records step failures (#37)", () => {
   });
 });
 
+
+describe("script hotfix 2026-12-29", () => {
+  function hotfixScript(gpuDriver = "gpu-intel") {
+    return generateInstallScript({
+      manifest: {
+        timestamp: Date.now(),
+        mode: "mode-2-minimal-recommended",
+        gpuDriver,
+        aurHelper: "paru",
+        selections: {
+          "installation-mode": ["mode-2-minimal-recommended"],
+          "gpu-driver": [gpuDriver],
+        },
+      },
+      catalog: getAllCategories(),
+    });
+  }
+
+  it("never clones a dotfiles repo or promises backups it does not make", () => {
+    const script = hotfixScript();
+    assert.ok(!script.includes("haw/dotfiles"), "haw/dotfiles clone must be gone");
+    assert.ok(!script.includes("backup_and_link"), "dead backup_and_link must be gone");
+    assert.ok(!script.includes("simplearch_backups"), "empty backup dir must be gone");
+    assert.equal((script.match(/git clone/g) || []).length, 1, "only the AUR helper clone may remain");
+    assert.ok(script.includes("aur.archlinux.org"), "remaining clone is the AUR helper");
+  });
+
+  it("syncs with a full upgrade, never a bare -Sy partial upgrade", () => {
+    const script = hotfixScript();
+    assert.ok(script.includes("sudo pacman -Syu --noconfirm"));
+    assert.ok(!/pacman -Sy(?!u)/.test(script), "bare pacman -Sy must be gone");
+  });
+
+  it("wraps the body in main() called on the last line", () => {
+    const script = hotfixScript();
+    assert.ok(script.includes("\nmain() {"), "main() definition missing");
+    assert.ok(script.trimEnd().endsWith('main "$@"'), "main must be called last");
+    assert.ok(script.indexOf("main() {") < script.indexOf("# Phase 1:"));
+  });
+
+  it("single-sources GPU packages from catalog tokens, no dead tokens", () => {
+    for (const gpu of ["gpu-intel", "gpu-amd", "gpu-nvidia-dkms", "gpu-nvidia-open", "gpu-vm-virtio", "gpu-generic-skip"]) {
+      const script = hotfixScript(gpu);
+      assert.ok(!script.includes("mesa-vdpau"), `${gpu}: mesa-vdpau has no provider`);
+      assert.ok(!script.includes("xf86-video-vmware"), `${gpu}: xf86-video-vmware has no repo provider`);
+    }
+    const amd = hotfixScript("gpu-amd");
+    assert.ok(amd.includes("vulkan-radeon") && amd.includes("libva-mesa-driver"));
+    const vm = hotfixScript("gpu-vm-virtio");
+    assert.ok(vm.includes("spice-vdagent") && vm.includes("qemu-guest-agent"));
+    assert.ok(vm.includes('try_step "VM guest agents enable" sudo systemctl enable --now spice-vdagent qemu-guest-agent'));
+    // Agents enable only after the Phase 5 install that provides them.
+    assert.ok(vm.indexOf("VM guest agents enable") > vm.indexOf("# Phase 5:"));
+    const nvidia = hotfixScript("gpu-nvidia-open");
+    assert.ok(nvidia.includes("nvidia-open-dkms") && nvidia.includes("LIBVA_DRIVER_NAME=nvidia"));
+  });
+});
 
 it("keeps contributor docs free of hard-coded test totals", () => {
   for (const file of ["README.md", "CONTRIBUTING.md"]) {

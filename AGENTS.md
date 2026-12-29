@@ -18,7 +18,7 @@ Unlike monolithic, opinionated distros (e.g. Omarchy) that lock users into a sin
    - Prescribes the **`Minimal`** archinstall profile (or legacy hardware options) so the user boots into a pristine, unbloated Arch baseline.
 2. **Layer 2: Post-Install Web Selector & Script Generator (`src/` Next.js App)**
    - An interactive web catalog spanning 42 categories (compositors, bars, launchers, terminals, audio, etc.).
-   - Generates a standalone, safe POSIX bash script (`simplearch-install.sh`) executed on the freshly installed Arch machine to deploy GPU drivers, bootstrap AUR helpers, install packages, and pull baseline dotfiles.
+   - Generates a standalone, safe POSIX bash script (`simplearch-install.sh`) executed on the freshly installed Arch machine to deploy GPU drivers, bootstrap AUR helpers, and install packages.
 
 ---
 
@@ -78,9 +78,9 @@ When making changes to scripts, guides, or data schemas, keep these resolved dec
    - XWayland is not treated as a separate top-level display protocol. Users selecting Wayland automatically receive XWayland compatibility bridges.
 4. **AUR Helper Bootstrapping Timing:**
    - In [`src/lib/scriptEngine.ts`](src/lib/scriptEngine.ts), the script must bootstrap `paru-bin` or `yay-bin` via `makepkg -si` in `/tmp` *before* attempting to install any downstream AUR packages.
-5. **Centralized Dotfiles & Non-Destructive Backup (`.bak1`, `.bak2`):**
-   - Modular baseline configs are fetched from Haw's central GitHub dotfiles repository.
-   - Any overwritten config in `~/.config/` is moved to a timestamped backup directory (`~/.config/simplearch_backups/run_<timestamp>`), never destroyed.
+5. **No Dotfiles Pack, No Backup Claims (2026-12-29 hotfix):**
+   - The generated script must not clone a dotfiles repo or overwrite `~/.config/`; discovery first, configs are manual opt-in.
+   - Do not claim `.bak`/backup behaviour in copy until backup/rollback actually ships (design-decisions prerequisite).
 6. **Headless Script Delivery (Phone/PC $\rightarrow$ Bare Arch TTY):**
    - Fresh Archinstall leaves the user with only a TTY (no browser installed).
    - SimpleArch provides 3 delivery methods:
