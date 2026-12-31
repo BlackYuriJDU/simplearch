@@ -14,8 +14,22 @@ export function generateInstallScript(options: ScriptEngineOptions): string {
 
   const timestamp = new Date(manifest.timestamp || Date.now()).toISOString();
 
-  // Mode detection
-  const selectedMode = cleanSelections["installation-mode"]?.[0] || "mode-2-minimal-recommended";
+  // Mode detection. Modes 1 and 3 were removed from the catalog
+  // (#48: they changed nothing in the generated script). Old shared
+  // URLs/manifests naming them fall back to Mode 2 behaviour, and the
+  // header records the substitution instead of silently pretending
+  // the removed mode ran.
+  // Read the raw manifest, not cleanSelections: once the removed
+  // modes leave the catalog, pruning would erase the evidence that
+  // they were ever requested.
+  const requestedMode = manifest.selections?.["installation-mode"]?.[0] || "mode-2-minimal-recommended";
+  const removedModes = ["mode-1-desktop-postinstall", "mode-3-replace-existing"];
+  const selectedMode = removedModes.includes(requestedMode)
+    ? "mode-2-minimal-recommended"
+    : requestedMode;
+  const modeHeaderNote = removedModes.includes(requestedMode)
+    ? ` (requested ${requestedMode} was removed; Mode 2 behaviour applied)`
+    : "";
 
   // GPU Driver detection
   const selectedGpu = cleanSelections["gpu-driver"]?.[0] || "gpu-intel";
@@ -111,9 +125,13 @@ EOF`;
     gpuDriverCode = `log_info "Generic Mesa Software Rasterizer installs with the repository packages below."`;
   }
 
-  // Mode 4: Ancient Hardware Optimizations
+  // Mode 4: Ancient Hardware Optimizations. The zram drop-in is
+  // useless without the generator that reads it (#48), so the
+  // package installs with the Phase 5 repo packages and the config
+  // block runs after that phase, not before it.
   let mode4Code = "";
   if (selectedMode === "mode-4-ancient-hardware") {
+    repoPackages.add("zram-generator");
     mode4Code = `
 # ------------------------------------------------------------------------------
 # Mode 4: Ancient Hardware Optimizations (Low RAM & Weak Dual-Core)
@@ -153,7 +171,7 @@ try_step "zram swap restart" sudo systemctl restart systemd-zram-setup@zram0.ser
 # ==============================================================================
 # SimpleArch Post-Installation Orchestration Script
 # ==============================================================================
-# Mode:             ${selectedMode}
+# Mode:             ${selectedMode}${modeHeaderNote}
 # GPU Driver:       ${selectedGpu}
 # AUR Helper:       ${helperPackage}
 # Generated:        ${timestamp}
@@ -232,7 +250,6 @@ sudo pacman -Syu --noconfirm
 # Phase 3: Hardware GPU Driver Stack
 # ------------------------------------------------------------------------------
 ${gpuDriverCode}
-${mode4Code}
 # ------------------------------------------------------------------------------
 # Phase 4: AUR Helper Bootstrapping (${helperPackage})
 # ------------------------------------------------------------------------------
@@ -255,6 +272,7 @@ log_info "Installing official repository packages..."
 sudo pacman -S --needed --noconfirm \\
 ${sortedRepoList.map((pkg) => `  ${pkg}`).join(" \\\n")}
 log_ok "Official repository packages installed."
+${mode4Code}
 
 ${
   sortedAurList.length > 0

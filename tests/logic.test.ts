@@ -925,6 +925,24 @@ describe("generated script records step failures (#37)", () => {
     const ancient = scriptFor("gpu-generic-skip", "mode-4-ancient-hardware");
     assert.ok(!ancient.includes("|| true"));
     assert.ok(ancient.includes('try_step "zram swap restart" sudo systemctl restart systemd-zram-setup@zram0.service'));
+    // #48: zram-generator must install (Phase 5) before the drop-in
+    // restart that depends on it.
+    assert.ok(/^  zram-generator( \\|$)/m.test(ancient), "zram-generator package missing from Phase 5 list");
+    assert.ok(
+      ancient.indexOf("zram swap restart") > ancient.indexOf("# Phase 5:"),
+      "zram restart must run after the Phase 5 install that provides zram-generator"
+    );
+  });
+
+  it("falls back to Mode 2 for removed Modes 1 and 3, recording it in the header (#48)", () => {
+    for (const removed of ["mode-1-desktop-postinstall", "mode-3-replace-existing"]) {
+      const script = scriptFor("gpu-generic-skip", removed);
+      assert.ok(
+        script.includes(`# Mode:             mode-2-minimal-recommended (requested ${removed} was removed; Mode 2 behaviour applied)`),
+        `${removed}: header must record the Mode 2 fallback`
+      );
+      assert.ok(!script.includes("Ancient Hardware Optimizations"), `${removed}: must not gain Mode 4 behaviour`);
+    }
   });
 
   it("records selected service enables as failures, only the pacman tweak as a warning, and exits 1 on any failed step", () => {
