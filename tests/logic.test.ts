@@ -220,7 +220,7 @@ it("keeps the package template in sync with the PackageItem schema", () => {
     }
   });
 
-  it("should gracefully handle malformed JSON files without crashing", () => {
+  it("fails hard on malformed JSON files instead of shipping a partial catalog (#49)", () => {
     const categoriesDir = path.join(CONTENT_DIR, "categories");
     const malformedFile = path.join(categoriesDir, "99-broken-syntax.json");
 
@@ -228,9 +228,13 @@ it("keeps the package template in sync with the PackageItem schema", () => {
       // Write corrupted JSON syntax
       fs.writeFileSync(malformedFile, "{ invalid json syntax ... missing quotes", "utf8");
 
-      // Compile should NOT throw; it should skip corrupted file gracefully
-      const compiled = compileCatalog();
-      assert.ok(compiled.categories.length > 0, "Compiler must succeed even with a corrupt file present");
+      // Compile must throw, naming the bad file — warn-and-skip
+      // shipped a selector silently missing a category.
+      assert.throws(
+        () => compileCatalog(),
+        /99-broken-syntax\.json/,
+        "Compiler must fail naming the corrupt file"
+      );
     } finally {
       if (fs.existsSync(malformedFile)) {
         fs.unlinkSync(malformedFile);
