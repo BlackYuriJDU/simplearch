@@ -114,8 +114,6 @@ EOF`;
     gpuDriverCode = `log_info "Intel Graphics Stack (Mesa + Vulkan + Media Driver) installs with the repository packages below."`;
   } else if (selectedGpu === "gpu-amd") {
     gpuDriverCode = `log_info "AMD Radeon Graphics Stack (AMDGPU + RADV Vulkan + VA-API) installs with the repository packages below."`;
-  } else if (selectedGpu === "gpu-nvidia-dkms") {
-    gpuDriverCode = `log_info "NVIDIA DKMS drivers install with the repository packages below."${nvidiaEnvCode}`;
   } else if (selectedGpu === "gpu-nvidia-open") {
     gpuDriverCode = `log_info "NVIDIA Open Kernel Module drivers install with the repository packages below."${nvidiaEnvCode}`;
   } else if (selectedGpu === "gpu-vm-virtio") {

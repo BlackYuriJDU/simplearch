@@ -350,23 +350,24 @@ it("keeps the package template in sync with the PackageItem schema", () => {
     }
   });
 
-  it("should generate a valid bash script for NVIDIA DKMS with Wayland environment variables", () => {
+  it("should generate a valid bash script for NVIDIA open modules with Wayland environment variables", () => {
     const categories = getAllCategories();
     const manifest = {
       timestamp: Date.now(),
       mode: "mode-2-minimal-recommended",
-      gpuDriver: "gpu-nvidia-dkms",
+      gpuDriver: "gpu-nvidia-open",
       aurHelper: "paru",
       selections: {
         "installation-mode": ["mode-2-minimal-recommended"],
-        "gpu-driver": ["gpu-nvidia-dkms"],
+        "gpu-driver": ["gpu-nvidia-open"],
         "compositor-wm": ["hyprland"]
       }
     };
 
     const script = generateInstallScript({ manifest, catalog: categories });
 
-    assert.ok(script.includes("nvidia-dkms"), "Script must install nvidia-dkms");
+    assert.ok(script.includes("nvidia-open-dkms"), "Script must install nvidia-open-dkms");
+    assert.ok(!/^  nvidia-dkms( \\|$)/m.test(script), "Removed proprietary nvidia-dkms token must not install (content#16)");
     assert.ok(script.includes("10-nvidia.conf"), "Script must create 10-nvidia.conf");
     assert.ok(script.includes("LIBVA_DRIVER_NAME=nvidia"), "Script must set NVIDIA Wayland env vars");
 
@@ -628,8 +629,8 @@ describe("package pages derivation", () => {
   const totalPackages = categories.reduce((n, c) => n + c.packages.length, 0);
 
   it("derives one page per installable package, excluding concepts", () => {
-    assert.equal(entries.length, totalPackages - 7);
-    assert.equal(entries.length, 129); // asdcontrol removed 2026-12-29 (dead AUR token)
+    assert.equal(entries.length, totalPackages - 5);
+    assert.equal(entries.length, 128); // gpu-nvidia-dkms + Modes 1/3 removed 2027-01-01 (content#16, simplearch#48)
   });
 
   it("excludes exactly the known concept entries, deliberately", () => {
@@ -639,8 +640,6 @@ describe("package pages derivation", () => {
       nonInstallableEntries(categories).map((e) => e.pkg.id),
       [
         "mode-2-minimal-recommended",
-        "mode-1-desktop-postinstall",
-        "mode-3-replace-existing",
         "mode-4-ancient-hardware",
         "arch-hand-assembled",
         "arch-full-de",
@@ -891,7 +890,6 @@ describe("generated script records step failures (#37)", () => {
   const GPU_CHOICES = [
     "gpu-intel",
     "gpu-amd",
-    "gpu-nvidia-dkms",
     "gpu-nvidia-open",
     "gpu-vm-virtio",
     "gpu-generic-skip",
@@ -1058,7 +1056,7 @@ describe("script hotfix 2026-12-29", () => {
   });
 
   it("single-sources GPU packages from catalog tokens, no dead tokens", () => {
-    for (const gpu of ["gpu-intel", "gpu-amd", "gpu-nvidia-dkms", "gpu-nvidia-open", "gpu-vm-virtio", "gpu-generic-skip"]) {
+    for (const gpu of ["gpu-intel", "gpu-amd", "gpu-nvidia-open", "gpu-vm-virtio", "gpu-generic-skip"]) {
       const script = hotfixScript(gpu);
       assert.ok(!script.includes("mesa-vdpau"), `${gpu}: mesa-vdpau has no provider`);
       assert.ok(!script.includes("xf86-video-vmware"), `${gpu}: xf86-video-vmware has no repo provider`);
