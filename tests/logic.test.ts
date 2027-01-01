@@ -1160,6 +1160,12 @@ describe("selection resolution in the generator (dependsOn + single-select)", ()
     assert.doesNotMatch(script, /waybar/);
   });
 
+  it("keeps gated packages in the script when no desktop-architecture is picked", () => {
+    // Deliberate: a gate is a conflict rule, not a prerequisite (#47).
+    const script = scriptFor({ "status-bar": ["waybar"] });
+    assert.match(script, /waybar/);
+  });
+
   it("installs exactly one GPU stack when two gpu-driver IDs are sent", () => {
     const script = scriptFor({ "gpu-driver": ["gpu-amd", "gpu-intel"] });
     assert.match(script, /GPU Driver: +gpu-intel/);
