@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Reusable as the deploy gate (#49): deploy.yml runs this job and
+  # only deploys when catalog compile + lint + tests pass.
+  workflow_call:
 
 jobs:
   check:

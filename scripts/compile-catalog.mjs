@@ -89,8 +89,13 @@ export function compileCatalog() {
   }
 
   if (errors.length > 0) {
-    console.warn(`[SimpleArch] Encountered ${errors.length} invalid category files (skipped gracefully):`);
-    errors.forEach((e) => console.warn(`  - ${e.file}: ${e.error}`));
+    // Fail hard (#49): warn-and-skip shipped a selector silently
+    // missing a category. A broken category file must stop the
+    // build/deploy, naming every bad file, and no output is written.
+    const listing = errors.map((e) => `  - ${e.file}: ${e.error}`).join("\n");
+    throw new Error(
+      `[SimpleArch] ${errors.length} invalid category file(s); refusing to compile a partial catalog:\n${listing}`
+    );
   }
 
   // Sort categories by phase.order, then category.order, then name

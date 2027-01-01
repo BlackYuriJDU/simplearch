@@ -221,7 +221,7 @@ it("keeps the package template in sync with the PackageItem schema", () => {
     }
   });
 
-  it("should gracefully handle malformed JSON files without crashing", () => {
+  it("fails hard on malformed JSON files instead of shipping a partial catalog (#49)", () => {
     const categoriesDir = path.join(CONTENT_DIR, "categories");
     const malformedFile = path.join(categoriesDir, "99-broken-syntax.json");
 
@@ -229,9 +229,13 @@ it("keeps the package template in sync with the PackageItem schema", () => {
       // Write corrupted JSON syntax
       fs.writeFileSync(malformedFile, "{ invalid json syntax ... missing quotes", "utf8");
 
-      // Compile should NOT throw; it should skip corrupted file gracefully
-      const compiled = compileCatalog();
-      assert.ok(compiled.categories.length > 0, "Compiler must succeed even with a corrupt file present");
+      // Compile must throw, naming the bad file — warn-and-skip
+      // shipped a selector silently missing a category.
+      assert.throws(
+        () => compileCatalog(),
+        /99-broken-syntax\.json/,
+        "Compiler must fail naming the corrupt file"
+      );
     } finally {
       if (fs.existsSync(malformedFile)) {
         fs.unlinkSync(malformedFile);
@@ -351,23 +355,24 @@ it("keeps the package template in sync with the PackageItem schema", () => {
     }
   });
 
-  it("should generate a valid bash script for NVIDIA DKMS with Wayland environment variables", () => {
+  it("should generate a valid bash script for NVIDIA open modules with Wayland environment variables", () => {
     const categories = getAllCategories();
     const manifest = {
       timestamp: Date.now(),
       mode: "mode-2-minimal-recommended",
-      gpuDriver: "gpu-nvidia-dkms",
+      gpuDriver: "gpu-nvidia-open",
       aurHelper: "paru",
       selections: {
         "installation-mode": ["mode-2-minimal-recommended"],
-        "gpu-driver": ["gpu-nvidia-dkms"],
+        "gpu-driver": ["gpu-nvidia-open"],
         "compositor-wm": ["hyprland"]
       }
     };
 
     const script = generateInstallScript({ manifest, catalog: categories });
 
-    assert.ok(script.includes("nvidia-dkms"), "Script must install nvidia-dkms");
+    assert.ok(script.includes("nvidia-open-dkms"), "Script must install nvidia-open-dkms");
+    assert.ok(!/^  nvidia-dkms( \\|$)/m.test(script), "Removed proprietary nvidia-dkms token must not install (content#16)");
     assert.ok(script.includes("10-nvidia.conf"), "Script must create 10-nvidia.conf");
     assert.ok(script.includes("LIBVA_DRIVER_NAME=nvidia"), "Script must set NVIDIA Wayland env vars");
 
@@ -629,8 +634,8 @@ describe("package pages derivation", () => {
   const totalPackages = categories.reduce((n, c) => n + c.packages.length, 0);
 
   it("derives one page per installable package, excluding concepts", () => {
-    assert.equal(entries.length, totalPackages - 7);
-    assert.equal(entries.length, 129); // asdcontrol removed 2026-12-29 (dead AUR token)
+    assert.equal(entries.length, totalPackages - 5);
+    assert.equal(entries.length, 128); // gpu-nvidia-dkms + Modes 1/3 removed 2027-01-01 (content#16, simplearch#48)
   });
 
   it("excludes exactly the known concept entries, deliberately", () => {
@@ -640,8 +645,6 @@ describe("package pages derivation", () => {
       nonInstallableEntries(categories).map((e) => e.pkg.id),
       [
         "mode-2-minimal-recommended",
-        "mode-1-desktop-postinstall",
-        "mode-3-replace-existing",
         "mode-4-ancient-hardware",
         "arch-hand-assembled",
         "arch-full-de",
@@ -892,7 +895,6 @@ describe("generated script records step failures (#37)", () => {
   const GPU_CHOICES = [
     "gpu-intel",
     "gpu-amd",
-    "gpu-nvidia-dkms",
     "gpu-nvidia-open",
     "gpu-vm-virtio",
     "gpu-generic-skip",
@@ -926,6 +928,24 @@ describe("generated script records step failures (#37)", () => {
     const ancient = scriptFor("gpu-generic-skip", "mode-4-ancient-hardware");
     assert.ok(!ancient.includes("|| true"));
     assert.ok(ancient.includes('try_step "zram swap restart" sudo systemctl restart systemd-zram-setup@zram0.service'));
+    // #48: zram-generator must install (Phase 5) before the drop-in
+    // restart that depends on it.
+    assert.ok(/^  zram-generator( \\|$)/m.test(ancient), "zram-generator package missing from Phase 5 list");
+    assert.ok(
+      ancient.indexOf("zram swap restart") > ancient.indexOf("# Phase 5:"),
+      "zram restart must run after the Phase 5 install that provides zram-generator"
+    );
+  });
+
+  it("falls back to Mode 2 for removed Modes 1 and 3, recording it in the header (#48)", () => {
+    for (const removed of ["mode-1-desktop-postinstall", "mode-3-replace-existing"]) {
+      const script = scriptFor("gpu-generic-skip", removed);
+      assert.ok(
+        script.includes(`# Mode:             mode-2-minimal-recommended (requested ${removed} was removed; Mode 2 behaviour applied)`),
+        `${removed}: header must record the Mode 2 fallback`
+      );
+      assert.ok(!script.includes("Ancient Hardware Optimizations"), `${removed}: must not gain Mode 4 behaviour`);
+    }
   });
 
   it("records selected service enables as failures, only the pacman tweak as a warning, and exits 1 on any failed step", () => {
@@ -1041,7 +1061,7 @@ describe("script hotfix 2026-12-29", () => {
   });
 
   it("single-sources GPU packages from catalog tokens, no dead tokens", () => {
-    for (const gpu of ["gpu-intel", "gpu-amd", "gpu-nvidia-dkms", "gpu-nvidia-open", "gpu-vm-virtio", "gpu-generic-skip"]) {
+    for (const gpu of ["gpu-intel", "gpu-amd", "gpu-nvidia-open", "gpu-vm-virtio", "gpu-generic-skip"]) {
       const script = hotfixScript(gpu);
       assert.ok(!script.includes("mesa-vdpau"), `${gpu}: mesa-vdpau has no provider`);
       assert.ok(!script.includes("xf86-video-vmware"), `${gpu}: xf86-video-vmware has no repo provider`);
