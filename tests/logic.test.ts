@@ -8,7 +8,8 @@ import {
   getAllCategories,
   getCategoryById,
   getActiveCategories,
-  pruneInvalidSelections
+  pruneInvalidSelections,
+  resolveSelections
 } from "../src/lib/catalogLoader";
 import { generateInstallScript } from "../src/lib/scriptEngine";
 import { isTrapFocusable, nextFocusIndex } from "../src/lib/focusTrap";
@@ -1082,4 +1083,94 @@ it("keeps contributor docs free of hard-coded test totals", () => {
     const text = fs.readFileSync(path.resolve(file), "utf8");
     assert.doesNotMatch(text, /\b\d+(?:\s*\/\s*\d+)?\s+(?:(?:unit|passing)\s+)?tests\b/i, file);
   }
+});
+
+describe("selection resolution in the generator (dependsOn + single-select)", () => {
+  const categories = getAllCategories();
+
+  function scriptFor(selections: Record<string, string[]>): string {
+    return generateInstallScript({
+      manifest: { timestamp: 0, mode: "", gpuDriver: "", aurHelper: "paru", selections },
+      catalog: categories,
+    });
+  }
+
+  it("drops gated categories whose dependsOn is unmet", () => {
+    const resolved = resolveSelections(
+      {
+        "desktop-architecture": ["arch-full-de"],
+        "desktop-environment": ["de-plasma"],
+        "status-bar": ["waybar"],
+        "launcher": ["fuzzel"],
+      },
+      categories
+    );
+    assert.deepEqual(resolved["desktop-environment"], ["de-plasma"]);
+    assert.equal(resolved["status-bar"], undefined);
+    assert.equal(resolved["launcher"], undefined);
+  });
+
+  it("keeps gated picks when the manifest has no parent selection", () => {
+    const resolved = resolveSelections({ "status-bar": ["waybar"] }, categories);
+    assert.deepEqual(resolved["status-bar"], ["waybar"]);
+  });
+
+  it("enforces single-select with last-wins before checking gates", () => {
+    const resolved = resolveSelections(
+      {
+        "desktop-architecture": ["arch-hand-assembled", "arch-full-de"],
+        "gpu-driver": ["gpu-amd", "gpu-intel"],
+        "desktop-environment": ["de-gnome"],
+        "status-bar": ["waybar"],
+      },
+      categories
+    );
+    assert.deepEqual(resolved["desktop-architecture"], ["arch-full-de"]);
+    assert.deepEqual(resolved["gpu-driver"], ["gpu-intel"]);
+    assert.deepEqual(resolved["desktop-environment"], ["de-gnome"]);
+    assert.equal(resolved["status-bar"], undefined);
+  });
+
+  it("drops a category whose parent was itself gated out", () => {
+    const parent = categories.find((c) => c.id === "status-bar")!;
+    const child = {
+      ...categories.find((c) => c.id === "terminal")!,
+      dependsOn: { category: "status-bar", value: "waybar", condition: "includes" as const },
+    };
+    const others = categories.filter((c) => c.id !== "terminal");
+    const resolved = resolveSelections(
+      {
+        "desktop-architecture": ["arch-full-de"],
+        [parent.id]: ["waybar"],
+        "terminal": [child.packages[0].id],
+      },
+      [...others, child]
+    );
+    assert.equal(resolved["status-bar"], undefined);
+    assert.equal(resolved["terminal"], undefined);
+  });
+
+  it("generates no status-bar packages for arch-full-de + a status-bar pick", () => {
+    const script = scriptFor({
+      "desktop-architecture": ["arch-full-de"],
+      "desktop-environment": ["de-plasma"],
+      "status-bar": ["waybar"],
+    });
+    assert.match(script, /plasma-meta/);
+    assert.doesNotMatch(script, /waybar/);
+  });
+
+  it("keeps gated packages in the script when no desktop-architecture is picked", () => {
+    // Deliberate: a gate is a conflict rule, not a prerequisite (#47).
+    const script = scriptFor({ "status-bar": ["waybar"] });
+    assert.match(script, /waybar/);
+  });
+
+  it("installs exactly one GPU stack when two gpu-driver IDs are sent", () => {
+    const script = scriptFor({ "gpu-driver": ["gpu-amd", "gpu-intel"] });
+    assert.match(script, /GPU Driver: +gpu-intel/);
+    assert.match(script, /vulkan-intel/);
+    assert.doesNotMatch(script, /vulkan-radeon/);
+    assert.doesNotMatch(script, /AMD Radeon Graphics Stack/);
+  });
 });

@@ -115,6 +115,55 @@ export function pruneInvalidSelections(
 }
 
 /**
+ * Resolve a raw selection manifest into what may actually be installed.
+ * Shared by the browser preview and `POST /api/script` (both go through
+ * `generateInstallScript`), so a hand-written manifest or a shareable
+ * `?c=` URL cannot get past rules the selector UI enforces.
+ *
+ * 1. Unknown categories and package IDs are pruned.
+ * 2. `selectionType: "single"` keeps only the last ID, the same rule as
+ *    `decodeSelections` in `configUrl.ts`.
+ * 3. A category whose `dependsOn` is unmet is dropped. A gate is only
+ *    enforced when its parent category has a selection; a manifest that
+ *    leaves the parent out keeps its gated picks. A category whose parent
+ *    was itself dropped by a gate is dropped too, until nothing changes.
+ */
+export function resolveSelections(
+  selections: Record<string, string[]>,
+  categories: Category[] = getAllCategories()
+): Record<string, string[]> {
+  const pruned = pruneInvalidSelections(selections, categories);
+  const byId = new Map(categories.map((cat) => [cat.id, cat]));
+
+  const resolved: Record<string, string[]> = {};
+  for (const [catId, pkgIds] of Object.entries(pruned)) {
+    const cat = byId.get(catId);
+    if (!cat) continue;
+    resolved[catId] = cat.selectionType === "single" ? [pkgIds[pkgIds.length - 1]] : pkgIds;
+  }
+
+  const gatedOut = new Set<string>();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const catId of Object.keys(resolved)) {
+      const cat = byId.get(catId);
+      if (!cat?.dependsOn) continue;
+      const parentId = cat.dependsOn.category;
+      const parentDropped = gatedOut.has(parentId);
+      if (!parentDropped && !(resolved[parentId]?.length)) continue;
+      if (parentDropped || getActiveCategories(resolved, [cat]).length === 0) {
+        delete resolved[catId];
+        gatedOut.add(catId);
+        changed = true;
+      }
+    }
+  }
+
+  return resolved;
+}
+
+/**
  * Generate default recommended selections dynamically from the catalog.
  */
 export function getRecommendedSelections(categories: Category[] = getAllCategories()): Record<string, string[]> {
