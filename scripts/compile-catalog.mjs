@@ -14,6 +14,13 @@ const CONTENT_DIR = process.env.SIMPLEARCH_CONTENT_DIR
 const CATEGORIES_DIR = path.join(CONTENT_DIR, "categories");
 const OUTPUT_FILE = path.resolve(__dirname, "../src/data/catalog.json");
 
+// systemd unit names in services/userServices (#51). The script engine
+// puts them into `systemctl enable` lines, so anything else must stop
+// the build. Same pattern as simplearch-content scripts/validate.py
+// and SERVICE_NAME_RE in src/lib/scriptEngine.ts; keep all three in step.
+export const SERVICE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9@._-]*(\.service)?$/;
+const SERVICE_KEYS = ["services", "userServices"];
+
 export function compileCatalog() {
   if (!fs.existsSync(CATEGORIES_DIR)) {
     // Fail loud: silently compiling an empty catalog would ship a
@@ -79,6 +86,30 @@ export function compileCatalog() {
             error: `Package '${pkg.id}' has invalid extraPackages ` +
               `(want [{name, source: "repo"|"aur"}, ...]).`,
           });
+        }
+      }
+
+      for (const pkg of parsed.packages) {
+        for (const key of SERVICE_KEYS) {
+          const units = pkg[key];
+          if (units === undefined) continue;
+          if (!Array.isArray(units) || units.length === 0) {
+            errors.push({
+              file,
+              error: `Package '${pkg.id}' has invalid ${key} ` +
+                `(want a non-empty array of systemd unit names).`,
+            });
+            continue;
+          }
+          for (const unit of units) {
+            if (typeof unit !== "string" || !SERVICE_NAME_RE.test(unit)) {
+              errors.push({
+                file,
+                error: `Package '${pkg.id}' has invalid ${key} token ` +
+                  `${JSON.stringify(unit)} (want ${SERVICE_NAME_RE.source}).`,
+              });
+            }
+          }
         }
       }
 

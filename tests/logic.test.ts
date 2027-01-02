@@ -11,7 +11,7 @@ import {
   pruneInvalidSelections,
   resolveSelections
 } from "../src/lib/catalogLoader";
-import { generateInstallScript } from "../src/lib/scriptEngine";
+import { generateInstallScript, quoteServiceName } from "../src/lib/scriptEngine";
 import { isTrapFocusable, nextFocusIndex } from "../src/lib/focusTrap";
 import { compileCatalog } from "../scripts/compile-catalog.mjs";
 import { onRequestPost } from "../functions/api/script";
@@ -880,7 +880,7 @@ describe("per-token source bundles (extraPackages)", () => {
       );
     }
     assert.ok(
-      script.includes("systemctl enable bluetooth.service"),
+      script.includes("systemctl enable 'bluetooth.service'"),
       "bluetooth.service enable missing"
     );
     assert.ok(
@@ -1172,5 +1172,103 @@ describe("selection resolution in the generator (dependsOn + single-select)", ()
     assert.match(script, /vulkan-intel/);
     assert.doesNotMatch(script, /vulkan-radeon/);
     assert.doesNotMatch(script, /AMD Radeon Graphics Stack/);
+  });
+});
+
+describe("systemd unit names are validated before they reach the script (#51)", () => {
+  // Shell metacharacters, option-looking and whitespace tokens, plus a
+  // trailing newline, which a multiline `$` would let through.
+  const BAD_UNITS = ["foo; rm -rf ~", "a$(id)", "x`id`", "-foo", "a b", "a|b", "a&&b", "a\nb", "sshd\n"];
+
+  it("compiler fails naming file, package and token for services and userServices", () => {
+    const badFile = path.join(CONTENT_DIR, "categories", "99-test-bad-service.json");
+    try {
+      for (const key of ["services", "userServices"]) {
+        for (const unit of BAD_UNITS) {
+          fs.writeFileSync(
+            badFile,
+            JSON.stringify({
+              id: "test-bad-service",
+              name: "Test Bad Service",
+              packages: [
+                { id: "bad-unit-pkg", name: "Bad", packageName: "bad", source: "repo", description: "x", [key]: ["ok", unit] },
+              ],
+            }),
+            "utf8"
+          );
+          assert.throws(
+            () => compileCatalog(),
+            (err: Error) =>
+              err.message.includes("99-test-bad-service.json") &&
+              err.message.includes("'bad-unit-pkg'") &&
+              err.message.includes(`${key} token ${JSON.stringify(unit)}`),
+            `${key}: ${JSON.stringify(unit)} must fail the build`
+          );
+        }
+        for (const value of ["sshd", [], [3]]) {
+          fs.writeFileSync(
+            badFile,
+            JSON.stringify({
+              id: "test-bad-service",
+              name: "Test Bad Service",
+              packages: [
+                { id: "bad-unit-pkg", name: "Bad", packageName: "bad", source: "repo", description: "x", [key]: value },
+              ],
+            }),
+            "utf8"
+          );
+          assert.throws(() => compileCatalog(), /bad-unit-pkg/, `${key}: ${JSON.stringify(value)} must fail the build`);
+        }
+      }
+    } finally {
+      if (fs.existsSync(badFile)) fs.unlinkSync(badFile);
+      compileCatalog(); // Restore clean state
+    }
+  });
+
+  it("compiler accepts plain unit names and the current catalog compiles clean", () => {
+    for (const unit of ["NetworkManager", "sshd.service", "getty@tty1.service", "systemd-zram-setup@zram0.service"]) {
+      assert.equal(quoteServiceName(unit), `'${unit}'`);
+    }
+    assert.doesNotThrow(() => compileCatalog());
+  });
+
+  it("renderer throws on a corrupt unit instead of rendering or dropping it", () => {
+    const corrupt = structuredClone(getAllCategories());
+    const bluetooth = corrupt.find((c) => c.id === "bluetooth");
+    assert.ok(bluetooth, "bluetooth category must exist");
+    const blueman = bluetooth.packages.find((p) => p.id === "blueman");
+    assert.ok(blueman, "blueman package must exist");
+    for (const key of ["services", "userServices"] as const) {
+      for (const unit of BAD_UNITS) {
+        const pkg = { ...blueman, services: undefined, userServices: undefined, [key]: [unit] };
+        bluetooth.packages = bluetooth.packages.map((p) => (p.id === "blueman" ? pkg : p));
+        assert.throws(
+          () =>
+            generateInstallScript({
+              manifest: { timestamp: 0, selections: { bluetooth: ["blueman"] } },
+              catalog: corrupt,
+            }),
+          /invalid systemd unit name/,
+          `${key}: ${JSON.stringify(unit)} must not render`
+        );
+      }
+    }
+  });
+
+  it("renders every enabled unit single-quoted", () => {
+    const script = generateInstallScript({
+      manifest: {
+        timestamp: 0,
+        selections: { "audio-stack": ["pipewire-wireplumber"], bluetooth: ["blueman"] },
+      },
+      catalog: getAllCategories(),
+    });
+    const enableLines = script.split("\n").filter((line) => /systemctl (--user )?enable /.test(line) && !line.includes("VM guest agents"));
+    assert.ok(enableLines.length >= 2, script);
+    for (const line of enableLines) {
+      const args = line.replace(/^.*systemctl (--user )?enable (--now )?/, "").split(" ");
+      for (const arg of args) assert.match(arg, /^'[A-Za-z0-9@._-]+'$/, line);
+    }
   });
 });

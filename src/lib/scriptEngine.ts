@@ -8,6 +8,24 @@ export interface ScriptEngineOptions {
   catalog: Category[];
 }
 
+// systemd unit names (#51). compile-catalog.mjs and the content repo's
+// validate.py reject anything else; this second check guards the render
+// itself. A bad unit here means the catalog is corrupt, not a bad user
+// pick, so it throws instead of dropping the unit. Keep in step with
+// SERVICE_NAME_RE in scripts/compile-catalog.mjs.
+export const SERVICE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9@._-]*(\.service)?$/;
+
+/** Throw unless `unit` is a plain systemd unit name; return it single-quoted. */
+export function quoteServiceName(unit: string): string {
+  if (typeof unit !== "string" || !SERVICE_NAME_RE.test(unit)) {
+    throw new Error(
+      `[SimpleArch] Refusing to render invalid systemd unit name ${JSON.stringify(unit)}; ` +
+        `the catalog is corrupt (want ${SERVICE_NAME_RE.source}).`
+    );
+  }
+  return `'${unit}'`;
+}
+
 export function generateInstallScript(options: ScriptEngineOptions): string {
   const { manifest, catalog } = options;
   // Pruned, single-select enforced and dependsOn gating applied: see
@@ -167,6 +185,9 @@ try_step "zram swap restart" sudo systemctl restart systemd-zram-setup@zram0.ser
   const sortedAurList = Array.from(aurPackages).sort();
   const sortedSystemServices = Array.from(systemServices).sort();
   const sortedUserServices = Array.from(userServices).sort();
+  // Checked before any line is rendered: a bad unit throws here.
+  const quotedUserServices = sortedUserServices.map(quoteServiceName).join(" ");
+  sortedSystemServices.forEach(quoteServiceName);
 
   return `#!/usr/bin/env bash
 # ==============================================================================
@@ -295,13 +316,13 @@ log_info "Enabling system services..."
 # Failures, not warnings: every service here comes from a package the
 # user selected, so a unit that does not enable must reach the summary
 # and the non-zero exit.
-${sortedSystemServices.map((svc) => `try_step "enable ${svc}" sudo systemctl enable ${svc}`).join("\n")}
+${sortedSystemServices.map((svc) => `try_step "enable ${svc}" sudo systemctl enable ${quoteServiceName(svc)}`).join("\n")}
 
 ${
   sortedUserServices.length > 0
     ? `log_info "Enabling user-level services..."
 # Also a failure: these units come from the selected audio stack.
-try_step "enable user services (${sortedUserServices.join(" ")})" systemctl --user enable --now ${sortedUserServices.join(" ")}`
+try_step "enable user services (${sortedUserServices.join(" ")})" systemctl --user enable --now ${quotedUserServices}`
     : ""
 }
 
